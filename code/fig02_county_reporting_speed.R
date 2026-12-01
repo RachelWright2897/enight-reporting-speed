@@ -1,4 +1,4 @@
-# Votes reported by vote method over the night: for each row of COUNTY_REPORTING (config.R),
+# Figure 2: votes reported by vote method over the night: for each row of COUNTY_REPORTING (config.R),
 # one graph per method, by hours since the state's polls closed: the county in color with a dot
 # at each of its reports labeled with the time, and each comparison county as a thin gray line.
 # Each county's lines end at its last report that added votes.
@@ -10,12 +10,12 @@
 #
 # Every pass reads each of the state's {ST}/clean/{ST}_{county}_latest.csv files (and any
 # timestamped snapshots beside them) and adds snapshots it hasn't seen to a per-county history in
-# outputs/county_reporting/history/, so the lines build up over the night even from the latest files alone.
+# outputs/cache/county_history/, so the lines build up over the night even from the latest files alone.
 #
-#   Rscript code/fig2_county_reporting_speed.R                        # every row of COUNTY_REPORTING
-#   Rscript code/fig2_county_reporting_speed.R --state NY             # only these states' rows
-#   Rscript code/fig2_county_reporting_speed.R --race house_17        # only these contests' rows
-#   Rscript code/fig2_county_reporting_speed.R --state NY --county westchester,putnam --race gov,house_17
+#   Rscript code/fig02_county_reporting_speed.R                        # every row of COUNTY_REPORTING
+#   Rscript code/fig02_county_reporting_speed.R --state NY             # only these states' rows
+#   Rscript code/fig02_county_reporting_speed.R --race house_17        # only these contests' rows
+#   Rscript code/fig02_county_reporting_speed.R --state NY --county westchester,putnam --race gov,house_17
 # --race takes contests (gov, sen, house for every district listed, house_17 for one), comma-
 # separated. With --county, the counties and races given are drawn instead of COUNTY_REPORTING's
 # rows: one state, and every county x race (--race required).
@@ -244,11 +244,11 @@ plot_county_method <- function(lines, method, focal_name, others_name, y_title, 
 }
 
 # One row of COUNTY_REPORTING, from every county's history in the state (update_county_history());
-# writes outputs/fig2_county_reporting/{ST}/{ST}_{county}_reporting_{contest}[_{district}]_{method}.png,
+# writes outputs/fig02_county_reporting_speed/{ST}/fig02_{ST}_{county}_reporting_{contest}[_{district}]_{method}.png,
 # replacing the previous pass's graphs, so the folder holds one current graph per row and method
 county_reporting <- function(histories, state, county, contest, district = NA,
                              poll_close = read_poll_close(),
-                             fig_root = file.path(OUTPUT_DIR, "fig2_county_reporting")) {
+                             fig_root = figure_dir("fig02")) {
   h <- dplyr::filter(histories, .data$contest == .env$contest)
   if (!is.na(district)) h <- dplyr::filter(h, .data$district %in% .env$district)
   if (!county %in% h$county) cli::cli_abort("No {contest} {district} rows in {state}_{county}.")
@@ -323,7 +323,7 @@ county_reporting <- function(histories, state, county, contest, district = NA,
 
   source <- "county election websites"
   race_id <- if (is.na(district)) contest else paste(contest, district, sep = "_")
-  out_stem <- file.path(fig_root, state, paste0(state, "_", county, "_reporting_", race_id))
+  out_stem <- file.path(fig_root, state, figure_name("fig02", paste0(state, "_", county, "_reporting_", race_id)))
   close_time <- poll_close$time[match(state, poll_close$state)]
   if (is.na(close_time)) cli::cli_abort("No poll close time for {state} in the poll close file in {CONFIG_DIR}.")
   plot_county_reporting(lines, close_time, focal_name, others_name, y_title, y_labels, scope, source, note,
@@ -335,7 +335,7 @@ county_reporting <- function(histories, state, county, contest, district = NA,
 county_reporting_state <- function(state, rows, ...) {
   dir <- county_data_dir(state)
   counties <- county_feeds(dir, state)
-  history_dir <- file.path(OUTPUT_DIR, "county_reporting", "history")
+  history_dir <- cache_dir("county_history")
   histories <- purrr::map(counties, \(cty) update_county_history(state, cty, dir, history_dir)) |>
     purrr::list_rbind()
 
@@ -375,9 +375,9 @@ county_reporting_rows <- function(args = commandArgs(trailingOnly = TRUE), rows 
 
 tryCatch({
   rows <- county_reporting_rows()
-  if (nrow(rows) == 0) cli::cli_alert_warning("No COUNTY_REPORTING rows match; fig2_county_reporting_speed.R drew nothing.")
+  if (nrow(rows) == 0) cli::cli_alert_warning("No COUNTY_REPORTING rows match; fig02_county_reporting_speed.R drew nothing.")
   for (st in unique(rows$state)) {
     tryCatch(county_reporting_state(st, dplyr::filter(rows, state == st)),
              error = function(e) cli::cli_alert_danger("{st} county reporting: {conditionMessage(e)}"))
   }
-}, error = function(e) cli::cli_alert_danger("fig2 county reporting: {conditionMessage(e)}"))
+}, error = function(e) cli::cli_alert_danger("fig02 county reporting: {conditionMessage(e)}"))

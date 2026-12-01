@@ -1,6 +1,6 @@
 # Final votes for a race's top two candidates, by vote method, from the last snapshot on file.
-# Each bar is labeled with the candidate's share of the two candidates' votes in that method. Writes outputs/candidate_votes_by_method/{ST}_{contest}_candidate_votes_by_method.png.
-#   Rscript code/candidate_votes_by_method.R --state AZ --race gov
+# Each bar is labeled with the candidate's share of the two candidates' votes in that method. Writes outputs/fig09b_candidate_votes_by_method/fig09b_{ST}_{contest}_candidate_votes_by_method.png.
+#   Rscript code/fig09b_candidate_votes_by_method.R --state AZ --race gov
 source("setup.R")
 
 state_names <- setNames(state.name, state.abb)
@@ -14,9 +14,9 @@ display_name <- \(x) {
 }
 
 plot_candidate_votes_by_method <- function(clean_dir, contest, election_date,
-                                           fig_dir = file.path(OUTPUT_DIR, "candidate_votes_by_method")) {
+                                           fig_dir = figure_dir("fig09b")) {
   st <- basename(dirname(clean_dir))
-  out_file <- fresh_figure(fig_dir, paste0(st, "_", contest, "_candidate_votes_by_method.png"))
+  out_file <- fresh_figure(fig_dir, figure_name("fig09b", paste0(st, "_", contest, "_candidate_votes_by_method.png")))
   snaps <- read_snapshots(clean_dir, contest, election_date = election_date)
   as_of <- max(snaps$time)
 

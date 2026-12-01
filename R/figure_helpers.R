@@ -1,5 +1,5 @@
-# Shared by the margin figures in code/ (fig4_running_margin.R, fig5_method_counted.R,
-# fig6_method_running_margin.R, fig7_method_margin_by_county.R): colors, axes, and race_context(),
+# Shared by the margin figures in code/ (fig04_running_margin.R, fig05_method_counted.R,
+# fig06_method_running_margin.R, fig07a_method_margin_by_county.R): colors, axes, and race_context(),
 # which works out a race's labels, caption and time window once so every figure agrees.
 #
 # When AP carries the race (and --ap isn't off), each caption gives AP's percent of votes reported as of the feed's
@@ -83,6 +83,40 @@ note_theme <- theme(
 )
 # one note per line, right-aligned, so long notes don't run into the source caption
 join_notes <- \(...) { notes <- c(...); if (length(notes)) paste(notes, collapse = "\n") else NULL }
+
+# Every figure, by number. The number names the script (code/{id}_{name}.R), its folder
+# (outputs/{id}_{name}/) and the start of every file it writes ({id}_..., with a letter per panel
+# when one script draws several: fig03a, fig03b). fig* are the reporting-speed paper's figures,
+# ec* the early-count article's. Renumber here and in the script's file name together.
+FIGURES <- c(
+  fig01  = "reporting_speed",
+  fig02  = "county_reporting_speed",
+  fig03  = "compare_states",
+  fig04  = "running_margin",
+  fig05  = "method_counted",
+  fig06  = "method_running_margin",
+  fig07a = "method_margin_by_county",
+  fig07b = "method_margin_by_race",
+  fig08  = "race_timeline",
+  fig09a = "az_method_2022_vs_2026",
+  fig09b = "candidate_votes_by_method",
+  ec01   = "margin_direction",
+  ec02   = "late_moves",
+  ec03   = "early_swing",
+  ec04   = "early_leads"
+)
+
+#' A figure's output folder, outputs/{id}_{name}/, with any subfolders (state, contest) under it
+figure_dir <- function(id, ...) fs::path(OUTPUT_DIR, paste0(id, "_", FIGURES[[id]]), ...)
+
+#' A figure's file name: figure_name("fig04", "AZ_gov_running_margin.png") is
+#' "fig04_AZ_gov_running_margin.png"; panel = "a" gives "fig03a_..."
+figure_name <- function(id, file, panel = "") paste0(id, panel, "_", file)
+
+#' Tables the scripts write for other scripts to read (outputs/data/), and state they keep
+#' between runs (outputs/cache/); neither is a figure
+data_dir  <- function(...) fs::path(OUTPUT_DIR, "data", ...)
+cache_dir <- function(...) fs::path(OUTPUT_DIR, "cache", ...)
 
 # Removes a figure's previous file before redrawing, so a figure that no longer applies
 # (a state that stopped splitting by method) doesn't linger from the last run

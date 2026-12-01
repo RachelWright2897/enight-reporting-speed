@@ -2,10 +2,10 @@
 # final result, 1 hour and 4 hours after polls closed, with the median size of the moves in each
 # group: big early moves mostly toward Republicans, small late ones tilting toward Democrats.
 #
-# Reads outputs/margin_direction/races.csv (run code/margin_direction.R first), which takes each
+# Reads outputs/data/margin_direction/races.csv (run code/data_margin_direction.R first), which takes each
 # race from its state files or AP's statewide running count (race_runs() in R/early_count.R).
-# Writes outputs/margin_direction/late_moves.png.
-#   Rscript code/late_moves_figure.R
+# Writes outputs/ec02_late_moves/ec02_late_moves.png.
+#   Rscript code/ec02_late_moves.R
 source("setup.R")
 library(ggplot2)
 library(ggmedsl)
@@ -15,8 +15,7 @@ medsl_fonts(dpi = 300)
 points_shown <- c(`1 hour` = "1 hour after polls closed", `4 hours` = "4 hours after polls closed")
 directions <- c("Toward Republicans", "Little change", "Toward Democrats")
 
-out_dir <- file.path(OUTPUT_DIR, "margin_direction")
-races <- readr::read_csv(file.path(out_dir, "races.csv"), show_col_types = FALSE) |>
+races <- readr::read_csv(data_dir("margin_direction", "races.csv"), show_col_types = FALSE) |>
   filter(point %in% names(points_shown), !is.na(direction))
 
 counts <- races |>
@@ -58,6 +57,6 @@ p <- ggplot(counts, aes(direction, races, fill = direction)) +
     plot.margin = margin(10, 10, 30, 10)
   )
 
-out_file <- file.path(out_dir, "late_moves.png")
+out_file <- fresh_figure(figure_dir("ec02"), figure_name("ec02", "late_moves.png"))
 ggsave_medsl(out_file, p, width = 9, height = 5)
 cli::cli_alert_success("Wrote {out_file}")

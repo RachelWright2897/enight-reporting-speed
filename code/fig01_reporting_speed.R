@@ -1,9 +1,9 @@
-# Reporting speed for each state's top contest, from the AP snapshots, as two figures: cumulative
+# Figure 1: reporting speed for each state's top contest, from the AP snapshots, as two figures: cumulative
 # votes reported, and the share of votes reported (AP's percent reporting), each by hour since the
 # state's polls closed. A state's top contest is whichever of its Senate and gubernatorial contests
 # has the most votes. With the argument "house", the same two figures for every U.S. House district.
-#   Rscript code/reporting_speed.R          # each state's top statewide contest
-#   Rscript code/reporting_speed.R house    # every U.S. House district
+#   Rscript code/fig01_reporting_speed.R          # each state's top statewide contest
+#   Rscript code/fig01_reporting_speed.R house    # every U.S. House district
 library(ggplot2)
 library(scales)
 library(ggmedsl)
@@ -114,18 +114,14 @@ reporting_speed <- function(d, state_code, poll_close, timestamp) {
   res <- reporting_speed_data(d[d$state == state_code & d$office %in% names(contest_labels), ], close_time)
   if (is.null(res)) return(FALSE)
 
-  out_file <- file.path(
-    OUTPUT_DIR, "reporting_speed", state_code, res$contest,
-    paste0(state_code, "_", res$contest, "_reporting_speed_", timestamp, ".png")
-  )
+  out_file <- figure_dir("fig01", state_code, res$contest,
+    figure_name("fig01", paste0(state_code, "_", res$contest, "_reporting_speed_", timestamp, ".png"), panel = "a"))
   plot_reporting_speed(res$data, state_name, contest_labels[[res$contest]], out_file)
 
   # the second figure: share of votes reported, from AP's percent reporting (skipped if AP gave none)
   if (any(!is.na(res$data$pct))) {
-    pct_file <- file.path(
-      OUTPUT_DIR, "reporting_speed", state_code, res$contest,
-      paste0(state_code, "_", res$contest, "_reporting_speed_pct_", timestamp, ".png")
-    )
+    pct_file <- figure_dir("fig01", state_code, res$contest,
+      figure_name("fig01", paste0(state_code, "_", res$contest, "_reporting_speed_pct_", timestamp, ".png"), panel = "b"))
     plot_reporting_pct(res$data[!is.na(res$data$pct), ], state_name, contest_labels[[res$contest]], pct_file)
   }
   TRUE
@@ -143,20 +139,21 @@ reporting_speed_house <- function(d, state_code, district, poll_close, timestamp
   if (is.null(res)) return(FALSE)
 
   label <- paste("U.S. House District", district)
-  stem <- file.path(OUTPUT_DIR, "reporting_speed", state_code, "house", paste0(state_code, "_house_", district))
+  house_file <- \(panel, kind) figure_dir("fig01", state_code, "house",
+    figure_name("fig01", paste0(state_code, "_house_", district, kind, timestamp, ".png"), panel = panel))
   place <- paste(state_name, "District", district)
-  plot_reporting_speed(res$data, state_name, label, paste0(stem, "_reporting_speed_", timestamp, ".png"), place)
+  plot_reporting_speed(res$data, state_name, label, house_file("a", "_reporting_speed_"), place)
   if (any(!is.na(res$data$pct))) {
     plot_reporting_pct(res$data[!is.na(res$data$pct), ], state_name, label,
-                       paste0(stem, "_reporting_speed_pct_", timestamp, ".png"), place)
+                       house_file("b", "_reporting_speed_pct_"), place)
   }
   TRUE
 }
 
 # Statewide: one pair of figures per state with a Senate or gubernatorial contest in the AP
-# snapshots, written to outputs/reporting_speed/{ST}/{contest}/.
-# House: one pair per district, written to outputs/reporting_speed/{ST}/house/, named
-# {ST}_house_{district}_reporting_speed[_pct]_{timestamp}.png.
+# snapshots, written to outputs/fig01_reporting_speed/{ST}/{contest}/ as fig01a_... (votes) and
+# fig01b_... (share). House: one pair per district, written to outputs/fig01_reporting_speed/{ST}/house/,
+# named fig01a_{ST}_house_{district}_reporting_speed_{timestamp}.png and fig01b_..._reporting_speed_pct_....
 d <- if (house) read_ap_votes(offices = "house", districts = TRUE) else read_ap_votes()
 poll_close <- read_poll_close()
 timestamp <- format(max(d$time), "%Y_%m_%d_%H_%M_%S", tz = "America/New_York")  # latest snapshot, ET

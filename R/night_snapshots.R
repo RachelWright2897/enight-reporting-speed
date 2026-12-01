@@ -1,5 +1,5 @@
 # A faster snapshot reader for scripts that only need election night and the final count
-# (code/margin_direction.R, code/early_swing_figure.R). Not used unless a script calls
+# (code/data_margin_direction.R, code/ec03_early_swing.R). Not used unless a script calls
 # use_night_snapshots().
 #
 # build_race() reads every pull a state has saved since election day (Pennsylvania has ~2,500).

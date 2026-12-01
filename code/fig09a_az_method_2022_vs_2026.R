@@ -8,10 +8,10 @@
 # mail are combined to match. Write-ins are left out of both years, since 2022 doesn't split them by
 # method. Inputs are clean-schema files: 2022 from ~/Desktop/clean_az_2022.R, 2026 the latest AZ
 # snapshot.
-#   Rscript code/az_method_2022_vs_2026.R
-#   Rscript code/az_method_2022_vs_2026.R --candidate hobbs     # one candidate's votes in that race (by surname)
-#   Rscript code/az_method_2022_vs_2026.R --y2022 path/to/AZ_2022_general_....parquet --y2026 path/to/AZ_....parquet
-# Writes outputs/az_method_2022_vs_2026/AZ_{contest}[_{surname}]_method_2022_vs_2026.png
+#   Rscript code/fig09a_az_method_2022_vs_2026.R
+#   Rscript code/fig09a_az_method_2022_vs_2026.R --candidate hobbs     # one candidate's votes in that race (by surname)
+#   Rscript code/fig09a_az_method_2022_vs_2026.R --y2022 path/to/AZ_2022_general_....parquet --y2026 path/to/AZ_....parquet
+# Writes outputs/fig09a_az_method_2022_vs_2026/fig09a_AZ_{contest}[_{surname}]_method_2022_vs_2026.png
 source("setup.R")
 
 opts <- parse_flags(commandArgs(trailingOnly = TRUE), c("y2022", "y2026", "candidate"))
@@ -94,7 +94,7 @@ p <- ggplot(d, aes(share, year)) +
   theme_medsl() +
   theme(legend.position = "top", panel.grid.major.y = element_blank())
 
-out_file <- fresh_figure(file.path(OUTPUT_DIR, "az_method_2022_vs_2026"), paste0("AZ_", contest, if (!is.null(who)) paste0("_", str_extract(who, "^[a-z-]+")), "_method_2022_vs_2026.png"))
+out_file <- fresh_figure(figure_dir("fig09a"), figure_name("fig09a", paste0("AZ_", contest, if (!is.null(who)) paste0("_", str_extract(who, "^[a-z-]+")), "_method_2022_vs_2026.png")))
 ggsave_medsl(out_file, p, width = 8, height = 3.6)
 message("Wrote ", out_file)
 print(as.data.frame(select(d, year, method, votes, share)))

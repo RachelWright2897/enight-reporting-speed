@@ -1,6 +1,6 @@
 # AP's statewide running margin for each race over election night, in the same shape as
 # build_race()$race (time, total, a, b, margin, share_counted), so the early-count scripts
-# (code/margin_direction.R, code/early_leads_figures.R, code/early_swing_figure.R) can use AP
+# (code/data_margin_direction.R, code/ec04_early_leads.R, code/ec03_early_swing.R) can use AP
 # for races whose state files don't cover the whole state. AP reports race-wide totals only, so
 # there is no vote-method breakdown.
 #

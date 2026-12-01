@@ -1,13 +1,13 @@
-# Figure 7, across races: the final margin by vote method for several of a state's races in one
+# Figure 7b, across races: the final margin by vote method for several of a state's races in one
 # graph, one row per race, each method a bubble sized by its votes. Takes the same arguments as
 # the other margin figures (R/races.R); rows follow the order of --race. Writes, per state:
-#   outputs/fig7_method_margin_by_race/{ST}_method_margin_by_race.png
-#   Rscript code/fig7_method_margin_by_race.R --state AZ --race gov,sos,house_1,house_5
+#   outputs/fig07b_method_margin_by_race/fig07b_{ST}_method_margin_by_race.png
+#   Rscript code/fig07b_method_margin_by_race.R --state AZ --race gov,sos,house_1,house_5
 source("setup.R")
 
-plot_method_margin_by_race <- function(races, fig_dir = file.path(OUTPUT_DIR, "fig7_method_margin_by_race")) {
+plot_method_margin_by_race <- function(races, fig_dir = figure_dir("fig07b")) {
   state <- str_sub(races[[1]]$race_id, 1, 2)
-  out_file <- fresh_figure(fig_dir, paste0(state, "_method_margin_by_race.png"))
+  out_file <- fresh_figure(fig_dir, figure_name("fig07b", paste0(state, "_method_margin_by_race.png")))
   state_name <- coalesce(state.name[match(state, state.abb)], state)
 
   races <- keep(races, \(x) !is.null(method_context(x)))

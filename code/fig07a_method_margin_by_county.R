@@ -1,25 +1,25 @@
-# Figure 7: the final margin by vote method, as two graphs so each gets its own bubble scale:
+# Figure 7a: the final margin by vote method, as two graphs so each gets its own bubble scale:
 # race-wide (the state, or a U.S. House district), and in each of the 20 largest counties. Skipped
 # for a race that reports one method only or race-wide totals only. Writes, for each race
 # (arguments: see R/races.R):
-#   outputs/fig7_method_margin_by_county/{race_id}_method_margin_statewide.png   (districtwide for House)
-#   outputs/fig7_method_margin_by_county/{race_id}_method_margin_by_county.png
-#   Rscript code/fig7_method_margin_by_county.R --race sen --state GA,PA
+#   outputs/fig07a_method_margin_by_county/fig07a_{race_id}_method_margin_statewide.png   (districtwide for House)
+#   outputs/fig07a_method_margin_by_county/fig07a_{race_id}_method_margin_by_county.png
+#   Rscript code/fig07a_method_margin_by_county.R --race sen --state GA,PA
 source("setup.R")
 
 max_counties <- 20
 
-plot_method_margin_by_county <- function(x, fig_dir = file.path(OUTPUT_DIR, "fig7_method_margin_by_county")) {
+plot_method_margin_by_county <- function(x, fig_dir = figure_dir("fig07a")) {
   area <- if (grepl("_\\d+$", x$race_id)) "districtwide" else "statewide"
-  statewide_file <- fresh_figure(fig_dir, paste0(x$race_id, "_method_margin_", area, ".png"))
-  county_file <- fresh_figure(fig_dir, paste0(x$race_id, "_method_margin_by_county.png"))
+  statewide_file <- fresh_figure(fig_dir, figure_name("fig07a", paste0(x$race_id, "_method_margin_", area, ".png")))
+  county_file <- fresh_figure(fig_dir, figure_name("fig07a", paste0(x$race_id, "_method_margin_by_county.png")))
   m <- method_context(x)
   if (is.null(m)) {
-    message(x$race_id, ": one vote method only, so no figure 7")
+    message(x$race_id, ": one vote method only, so no figure 7a")
     return(invisible(NULL))
   }
   if (!x$has_counties) {
-    message(x$race_id, ": ", area, " totals only, so no figure 7")
+    message(x$race_id, ": ", area, " totals only, so no figure 7a")
     return(invisible(NULL))
   }
   ctx <- race_context(x)

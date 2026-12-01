@@ -1,18 +1,18 @@
 # Two figures for the early-count article (every statewide general race, or --state / --race as
 # in R/races.R):
 #
-#   convergence.png      How far each race's running margin was from its final margin, by hours
+#   ec04a_convergence.png      How far each race's running margin was from its final margin, by hours
 #                        after polls closed: one thin line per race and the median across races.
 #                        From the state files where they can stand for the statewide count, else
 #                        AP's statewide running count (race_runs() in R/early_count.R).
-#   method_margins.png   Each race's final margin within each vote method (mail, early in-person,
+#   ec04b_method_margins.png   Each race's final margin within each vote method (mail, early in-person,
 #                        election day, ...): the gap between methods is why the order they are
 #                        counted in moves the running margin. State files only (AP has no vote
 #                        methods), so races whose files can't stand for the statewide count
 #                        (early_count_flags()) are left out.
-# Writes to outputs/margin_direction/.
-#   Rscript code/early_leads_figures.R
-#   Rscript code/early_leads_figures.R --race gov --state GA,PA,KS
+# Writes to outputs/ec04_early_leads/.
+#   Rscript code/ec04_early_leads.R
+#   Rscript code/ec04_early_leads.R --race gov --state GA,PA,KS
 source("setup.R")
 library(ggplot2)
 library(ggmedsl)
@@ -44,7 +44,7 @@ labels <- purrr::map_chr(built, race_label)
 left_out_note <- paste0("Left out: races whose files start after most votes were in, cover one county,\n",
                         "or cover only part of the state (final differs from AP's).")
 n_ap <- sum(purrr::map_chr(runs, "source") == "AP")
-out_dir <- file.path(OUTPUT_DIR, "margin_direction")
+out_dir <- figure_dir("ec04")
 fs::dir_create(out_dir)
 note_style <- theme(plot.tag.position = c(0.99, 0.02),
                     plot.tag = element_text(size = 7, colour = "#666666", hjust = 1, vjust = 0),
@@ -96,8 +96,8 @@ conv <- ggplot(lines, aes(hours, pmin(distance, distance_cap))) +
   ) +
   theme_medsl() +
   note_style
-ggsave_medsl(file.path(out_dir, "convergence.png"), conv, width = 9, height = 5.5)
-cli::cli_alert_success("Wrote {file.path(out_dir, 'convergence.png')}")
+ggsave_medsl(file.path(out_dir, figure_name("ec04", "convergence.png", panel = "a")), conv, width = 9, height = 5.5)
+cli::cli_alert_success("Wrote {file.path(out_dir, figure_name('ec04', 'convergence.png', panel = 'a'))}")
 print(as.data.frame(filter(median_line, hours %in% c(0.5, 1, 2, 3, 4, 6, 8, 12))), row.names = FALSE)
 
 # ---- Margin by vote method -------------------------------------------------------
@@ -141,5 +141,5 @@ meth <- ggplot(methods, aes(final_margin, race)) +
   note_style +
   theme(plot.margin = margin(10, 10, 40, 10)) +   # room for the two-line note under the axis title
   guides(color = guide_legend(order = 1, override.aes = list(size = 3)), size = guide_legend(order = 2))
-ggsave_medsl(file.path(out_dir, "method_margins.png"), meth, width = 9, height = 2.5 + 0.24 * length(races_split))
-cli::cli_alert_success("Wrote {file.path(out_dir, 'method_margins.png')}")
+ggsave_medsl(file.path(out_dir, figure_name("ec04", "method_margins.png", panel = "b")), meth, width = 9, height = 2.5 + 0.24 * length(races_split))
+cli::cli_alert_success("Wrote {file.path(out_dir, figure_name('ec04', 'method_margins.png', panel = 'b'))}")

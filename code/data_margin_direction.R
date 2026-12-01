@@ -16,11 +16,11 @@
 # files_flag says why the files weren't used. Races in helper_files/{folder}_exclude.csv are left
 # out.
 #
-# Writes outputs/margin_direction/races.csv (one row per race) and states.csv (one row per
+# Writes outputs/data/margin_direction/races.csv (one row per race) and states.csv (one row per
 # state and early point), and prints the tally.
-#   Rscript code/margin_direction.R                       # every statewide race
-#   Rscript code/margin_direction.R --race sen,gov --state GA,PA
-#   Rscript code/margin_direction.R --race house          # every U.S. House district
+#   Rscript code/data_margin_direction.R                       # every statewide race
+#   Rscript code/data_margin_direction.R --race sen,gov --state GA,PA
+#   Rscript code/data_margin_direction.R --race house          # every U.S. House district
 source("setup.R")
 
 direction_min_pp <- 1      # shifts smaller than this, either way, are "little change"
@@ -83,7 +83,7 @@ by_state <- usable |>
             .by = c(state, point)) |>
   arrange(point, desc(mean_shift))
 
-out_dir <- file.path(OUTPUT_DIR, "margin_direction")
+out_dir <- data_dir("margin_direction")
 fs::dir_create(out_dir)
 readr::write_csv(mutate(races, across(where(is.numeric), \(v) round(v, 2))), file.path(out_dir, "races.csv"))
 readr::write_csv(mutate(by_state, mean_shift = round(mean_shift, 2)), file.path(out_dir, "states.csv"))

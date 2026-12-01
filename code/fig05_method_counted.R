@@ -1,10 +1,10 @@
 # Figure 5: the share of each vote method's ballots counted over the night. Without --race, one
 # figure per state across every contest (ballots_by_method() in R/snapshot_tallies.R), written to
-# outputs/fig5_method_counted/{STATE}_method_counted.png. With --race, one figure per race from
-# that race's own votes by method, written to {race_id}_method_counted.png (arguments: see R/races.R).
-#   Rscript code/fig5_method_counted.R --state GA,PA
-#   Rscript code/fig5_method_counted.R --state GA --race sen
-#   Rscript code/fig5_method_counted.R --state GA --race sen --start 0 --end 8
+# outputs/fig05_method_counted/fig05_{STATE}_method_counted.png. With --race, one figure per race from
+# that race's own votes by method, written to fig05_{race_id}_method_counted.png (arguments: see R/races.R).
+#   Rscript code/fig05_method_counted.R --state GA,PA
+#   Rscript code/fig05_method_counted.R --state GA --race sen
+#   Rscript code/fig05_method_counted.R --state GA --race sen --start 0 --end 8
 #
 # --start and --end set the period drawn (default polls close to 3 days after): a number is hours
 # after polls close, "21:00" a time on election day, "2026-11-06" or "2026-11-06 21:00" a date
@@ -83,7 +83,7 @@ plot_method_counted <- function(b, state, window = list()) {
   if (!is.null(ap)) caption <- paste0(caption, "\n", ap_caption_line(ap, state, contest, NA, cutoff))
   state_name <- coalesce(state.name[match(state, state.abb)], state)
   draw_method_counted(
-    b, state, out_name = paste0(state, "_method_counted.png"),
+    b, state, out_name = figure_name("fig05", paste0(state, "_method_counted.png")),
     subtitle = paste(state_name, "ballots, all contests"), caption = caption, ap = ap,
     method_note = "Ballots estimated as the most votes in any contest, by precinct and method.",
     window = window
@@ -94,7 +94,7 @@ plot_method_counted <- function(b, state, window = list()) {
 plot_race_method_counted <- function(x, window = list()) {
   ctx <- race_context(x)
   b <- transmute(x$method_running, method, time, ballots = total, share_counted)
-  draw_method_counted(b, ctx$state, out_name = paste0(x$race_id, "_method_counted.png"),
+  draw_method_counted(b, ctx$state, out_name = figure_name("fig05", paste0(x$race_id, "_method_counted.png")),
                       subtitle = ctx$scope, caption = ctx$caption, ap = ctx$ap, unit = "votes",
                       window = window)
 }
@@ -103,7 +103,7 @@ plot_race_method_counted <- function(x, window = list()) {
 #' feed's last snapshot (ap_race_at()) or NULL, for the y-axis title when the feed stopped short.
 #' window: --start and --end as given (fig5_window_args()); either can be NULL.
 draw_method_counted <- function(b, state, out_name, subtitle, caption, ap = NULL, method_note = NULL, unit = "ballots",
-                                window = list(), fig_dir = file.path(OUTPUT_DIR, "fig5_method_counted")) {
+                                window = list(), fig_dir = figure_dir("fig05")) {
   method_levels <- intersect(names(method_labels), unique(b$method[b$ballots > 0]))
   if (length(method_levels) < 2) {
     message(sub("\\.png$", "", out_name), ": one vote method only, so no figure 5")

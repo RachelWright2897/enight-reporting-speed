@@ -1,5 +1,5 @@
-# Functions for reading the AP feed: the live race timeline (code/race_timeline.R), reporting
-# speed (code/reporting_speed.R), and the AP percent reported in the margin figures' captions.
+# Functions for reading the AP feed: the live race timeline (code/fig08_race_timeline.R), reporting
+# speed (code/fig01_reporting_speed.R), and the AP percent reported in the margin figures' captions.
 #
 # Input: the timestamped files cbs-enr writes after every AP pull,
 #   {election folder}/networks/ap/clean/ap_candidates_{timestamp}.parquet  (one row per candidate x race)
@@ -182,7 +182,7 @@ ap_race_updates <- function(merged) {
     )
 }
 
-# ---- For code/reporting_speed.R ------------------------------------------------
+# ---- For code/fig01_reporting_speed.R ------------------------------------------------
 
 CONTESTS <- c("sen", "gov", "sos")
 

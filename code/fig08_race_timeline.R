@@ -1,9 +1,9 @@
-# Vote count updates from the AP feed, one figure per state: one lane for each of the state's
+# Figure 8: vote count updates from the AP feed, one figure per state: one lane for each of the state's
 # U.S. Senate and governor races (race_timeline_offices below), or with the argument "house" one
 # lane per U.S. House district, and along each lane one dot per interval of hours after polls
 # close (timeline_bins), sized by votes added and colored by their margin.
-#   Rscript code/race_timeline.R          # Senate and governor
-#   Rscript code/race_timeline.R house    # U.S. House, one lane per district
+#   Rscript code/fig08_race_timeline.R          # Senate and governor
+#   Rscript code/fig08_race_timeline.R house    # U.S. House, one lane per district
 #
 # Options narrow the figures to some states, races and a period of the night:
 #   --state GA,PA           states by postal code (default: every state with a race)
@@ -16,9 +16,9 @@
 #                           Default: the whole night, from the first update to the latest pull.
 #   --source state          count updates from the state files ({folder}/{ST}/clean/, as figures
 #                           4-7 do) instead of the AP feed (default ap). Only states with files.
-#   Rscript code/race_timeline.R --state GA --race sen --start 19:00 --end "2026-11-04 01:00"
-#   Rscript code/race_timeline.R --race house_7,house_8 --state VA --start 0 --end 4
-#   Rscript code/race_timeline.R --race house_1,house_5 --state AZ --start 0 --end 72 --source state
+#   Rscript code/fig08_race_timeline.R --state GA --race sen --start 19:00 --end "2026-11-04 01:00"
+#   Rscript code/fig08_race_timeline.R --race house_7,house_8 --state VA --start 0 --end 4
+#   Rscript code/fig08_race_timeline.R --race house_1,house_5 --state AZ --start 0 --end 72 --source state
 source("setup.R")
 library(ggplot2)
 library(scales)
@@ -230,15 +230,15 @@ plot_race_timeline <- function(updates, close_time, scope, out_file, by_district
 }
 
 # Reads every AP snapshot so far once, then writes one figure per state with a race drawn,
-# outputs/race_timeline/{st}/{st}_race_timeline_{timestamp}.png (House:
-# {st}_house_race_timeline_{timestamp}.png), where the timestamp is the latest AP pull's time in
-# ET. With a start or end, the file is {st}_race_timeline_{start}_to_{end}.png instead, those
+# outputs/fig08_race_timeline/{st}/fig08_{st}_race_timeline_{timestamp}.png (House:
+# fig08_{st}_house_race_timeline_{timestamp}.png), where the timestamp is the latest AP pull's time in
+# ET. With a start or end, the file is fig08_{st}_race_timeline_{start}_to_{end}.png instead, those
 # being the period's ends in ET (or the first update and latest pull where not given). A state
 # with no votes in the period is skipped.
 #   states: postal codes (NULL: every state); races: as for --race (NULL: sen and gov);
 #   start, end: as for --start and --end (NULL: no limit)
 race_timeline <- function(states = NULL, races = NULL, start = NULL, end = NULL, source = "ap", dir = NULL,
-                          election_date = ELECTION_DATE, fig_root = file.path(OUTPUT_DIR, "race_timeline"),
+                          election_date = ELECTION_DATE, fig_root = figure_dir("fig08"),
                           poll_close = read_poll_close()) {
   sel <- timeline_races(races)
   # Bad times fail here, before the slow read of every snapshot. Clock times can be compared
@@ -313,8 +313,8 @@ race_timeline <- function(states = NULL, races = NULL, start = NULL, end = NULL,
           file_time <- paste0(stamp(shown[1]), "_to_", stamp(shown[2]))
         }
         plot_race_timeline(updates, close_time, scope,
-                           file.path(fig_root, st, paste0(st, if (house) "_house", "_race_timeline_",
-                                                          if (from_state) "state_", file_time, ".png")),
+                           file.path(fig_root, st, figure_name("fig08", paste0(st, if (house) "_house", "_race_timeline_",
+                                                          if (from_state) "state_", file_time, ".png"))),
                            by_district = house, window = c(hours(from, -Inf), hours(to, Inf)),
                            data_source = if (from_state) "state and county election websites" else "Associated Press")
       }

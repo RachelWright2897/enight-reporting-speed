@@ -27,7 +27,7 @@ flag_list <- function(x, upper = FALSE) {
   if (upper) toupper(out) else tolower(out)
 }
 
-# For the --start and --end of code/race_timeline.R and figure 5.
+# For the --start and --end of code/fig08_race_timeline.R and figure 5.
 # One end of the drawn period as a time (ET): a number is hours after close_time, "HH:MM" a time
 # on election day, anything else a date and time. NULL stays NULL (no limit).
 timeline_bound <- function(x, close_time, election_date = ELECTION_DATE) {

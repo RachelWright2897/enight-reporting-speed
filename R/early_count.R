@@ -1,5 +1,5 @@
 # Checks on whether a race's state files can show the early count, shared by
-# code/margin_direction.R, code/margin_direction_figure.R and code/early_leads_figures.R.
+# code/data_margin_direction.R, code/ec01_margin_direction.R and code/ec04_early_leads.R.
 
 late_start_share <- 0.5    # files whose first snapshot already holds this share can't show the early count
 

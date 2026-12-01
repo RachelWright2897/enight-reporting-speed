@@ -1,10 +1,10 @@
 # Figure 4: the race-wide running margin over election night against the final result.
-# Writes outputs/fig4_running_margin/{race_id}_running_margin.png for each race (arguments: see R/races.R).
-#   Rscript code/fig4_running_margin.R --race sen --state GA,PA
+# Writes outputs/fig04_running_margin/fig04_{race_id}_running_margin.png for each race (arguments: see R/races.R).
+#   Rscript code/fig04_running_margin.R --race sen --state GA,PA
 source("setup.R")
 
-plot_running_margin <- function(x, fig_dir = file.path(OUTPUT_DIR, "fig4_running_margin")) {
-  out_file <- fresh_figure(fig_dir, paste0(x$race_id, "_running_margin.png"))
+plot_running_margin <- function(x, fig_dir = figure_dir("fig04")) {
+  out_file <- fresh_figure(fig_dir, figure_name("fig04", paste0(x$race_id, "_running_margin.png")))
   ctx <- race_context(x)
   final_margin <- ctx$final_margin
 

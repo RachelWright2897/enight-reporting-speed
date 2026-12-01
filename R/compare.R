@@ -1,6 +1,6 @@
 # Cross-state comparison: do states that report faster have fewer swings in the
 # statewide margin? compare_states() takes every race build_race() returned and
-# writes the comparison figures 3, 4 and 6 to out_dir (run by code/comparisons_state_reporting_speed.R).
+# writes figures 3a, 3b and 3c to out_dir (run by code/fig03_compare_states.R).
 #
 # Swing here is frequency, measured on the statewide running margin:
 #   big moves     snapshots where the margin moved more than 1 point from the
@@ -97,7 +97,7 @@ race_benchmarks <- function(x, close_time = NULL) {
            close_time = close_time, close_source = close_source)
 }
 
-#' Figures 3, 4 and 6 for every race in `races`, written to `out_dir`
+#' Figures 3a, 3b and 3c for every race in `races`, written to `out_dir`
 #'
 #' `folder` is the election folder (26_primaries), which names the config files:
 #' helper_files/{folder}_exclude.csv lists races whose margin isn't meaningful, and
@@ -153,7 +153,7 @@ compare_states <- function(races, out_dir, folder, config_dir = "helper_files") 
   n_district <- sum(str_detect(races$race_id, "_\\d+$"))
   kind <- if (n_district == 0) "statewide races" else if (n_district == nrow(races)) "district races" else "races"
   scope <- paste0(nrow(races), " ", kind, " in ", length(states), " states, ", folder)
-  # one row per race in figures 3 and 4, so they grow with the race count (House runs have hundreds)
+  # one row per race in figures 3a and 3b, so they grow with the race count (House runs have hundreds)
   rows_height <- max(6.5, 1.5 + 0.11 * nrow(races))
   excluded_note <- if (any(summary$excluded)) {
     paste0("Excluded: ", paste(summary$label[summary$excluded], collapse = ", "), ".")
@@ -196,7 +196,7 @@ compare_states <- function(races, out_dir, folder, config_dir = "helper_files") 
     theme_medsl() +
     note_theme +
     theme(legend.position = "right", panel.spacing.x = unit(2, "lines"))
-  ggsave_medsl(fs::path(out_dir, "3_speed_moves_leads_by_race.png"), p3, width = 10, height = rows_height,
+  ggsave_medsl(fs::path(out_dir, figure_name("fig03", "speed_moves_leads_by_race.png", panel = "a")), p3, width = 10, height = rows_height,
                limitsize = FALSE)
 
   # --- 4 and 6. Benchmarks after poll close (Shaikh and Stewart) -------------------
@@ -228,7 +228,7 @@ compare_states <- function(races, out_dir, folder, config_dir = "helper_files") 
     theme_medsl() +
     note_theme +
     theme(legend.position = "right")
-  ggsave_medsl(fs::path(out_dir, "4_share_reported_by_benchmark.png"), p4, width = 9, height = rows_height,
+  ggsave_medsl(fs::path(out_dir, figure_name("fig03", "share_reported_by_benchmark.png", panel = "b")), p4, width = 9, height = rows_height,
                limitsize = FALSE)
 
   # 6. Speed against convergence at the election-night benchmarks
@@ -250,7 +250,7 @@ compare_states <- function(races, out_dir, folder, config_dir = "helper_files") 
     theme_medsl() +
     note_theme +
     theme(legend.position = "right", panel.spacing.x = unit(1.5, "lines"))
-  ggsave_medsl(fs::path(out_dir, "6_share_vs_distance_by_benchmark.png"), p6, width = 11, height = 5.5)
+  ggsave_medsl(fs::path(out_dir, figure_name("fig03", "share_vs_distance_by_benchmark.png", panel = "c")), p6, width = 11, height = 5.5)
 
   message("Wrote cross-state comparison to ", out_dir)
   invisible(out_dir)

@@ -1,14 +1,14 @@
 # The running margin over the first hours after polls closed for a few races side by side, each
 # against its final margin, with a mark at 1 hour after close (the early point in
-# code/margin_direction.R). Lines start once 5% of the final vote is in, as figure 4 does.
+# code/data_margin_direction.R). Lines start once 5% of the final vote is in, as figure 4 does.
 #
 # Defaults to three races whose early count overstated the Democratic margin (DEFAULT_ARGS);
 # --state and --race pick others (see R/races.R). Each race comes from its state files where they
 # can stand for the statewide count, else from AP's statewide running count (race_runs() in
 # R/early_count.R); AP races are marked with a dagger.
-# Writes outputs/margin_direction/early_swing.png.
-#   Rscript code/early_swing_figure.R
-#   Rscript code/early_swing_figure.R --state VA,NJ,WI --race sen,gov
+# Writes outputs/ec03_early_swing/ec03_early_swing.png.
+#   Rscript code/ec03_early_swing.R
+#   Rscript code/ec03_early_swing.R --state VA,NJ,WI --race sen,gov
 source("setup.R")
 library(ggplot2)
 library(ggmedsl)
@@ -88,8 +88,6 @@ p <- ggplot(lines, aes(hours, margin)) +
   ) +
   guides(color = guide_colorbar(theme = theme(legend.key.width = unit(8, "lines"))))
 
-out_dir <- file.path(OUTPUT_DIR, "margin_direction")
-fs::dir_create(out_dir)
-out_file <- file.path(out_dir, "early_swing.png")
+out_file <- fresh_figure(figure_dir("ec03"), figure_name("ec03", "early_swing.png"))
 ggsave_medsl(out_file, p, width = 10, height = 5)
 cli::cli_alert_success("Wrote {out_file}")

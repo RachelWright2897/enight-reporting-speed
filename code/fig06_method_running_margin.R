@@ -1,11 +1,11 @@
 # Figure 6: the running margin within each vote method over election night. Skipped for a race
-# that reports one method only. Writes outputs/fig6_method_running_margin/{race_id}_method_running_margin.png for
+# that reports one method only. Writes outputs/fig06_method_running_margin/fig06_{race_id}_method_running_margin.png for
 # each race (arguments: see R/races.R).
-#   Rscript code/fig6_method_running_margin.R --race sen --state GA,PA
+#   Rscript code/fig06_method_running_margin.R --race sen --state GA,PA
 source("setup.R")
 
-plot_method_running_margin <- function(x, fig_dir = file.path(OUTPUT_DIR, "fig6_method_running_margin")) {
-  out_file <- fresh_figure(fig_dir, paste0(x$race_id, "_method_running_margin.png"))
+plot_method_running_margin <- function(x, fig_dir = figure_dir("fig06")) {
+  out_file <- fresh_figure(fig_dir, figure_name("fig06", paste0(x$race_id, "_method_running_margin.png")))
   m <- method_context(x)
   if (is.null(m)) {
     message(x$race_id, ": one vote method only, so no figure 6")

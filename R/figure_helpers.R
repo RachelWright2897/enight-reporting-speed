@@ -100,6 +100,15 @@ FIGURES <- c(
   fig08  = "race_timeline",
   fig09a = "az_method_2022_vs_2026",
   fig09b = "candidate_votes_by_method",
+  fig10  = "call_times",
+  fig11  = "call_speed",
+  fig12  = "senate_call_map",
+  fig13  = "county_margin_map",
+  fig14  = "az_gov_county_2022_vs_2026",
+  fig15  = "county_speed_2024_vs_2026",
+  fig16  = "call_time_map",
+  fig17  = "reporting_time_map",
+  fig18  = "method_mix_2024_vs_2026",
   ec01   = "margin_direction",
   ec02   = "late_moves",
   ec03   = "early_swing",
@@ -212,6 +221,7 @@ race_context <- function(x) {
   district <- id[, 5]
   race_name <- case_when(
     contest == "sen" ~ "U.S. Senate", contest == "gov" ~ "Governor", contest == "house" ~ "U.S. House",
+    contest == "pres" ~ "President",
     contest == "ltgov" ~ "Lieutenant Governor", contest == "ag" ~ "Attorney General",
     contest == "sos" ~ "Secretary of State", contest == "supcrt" ~ "Supreme Court",
     .default = str_to_upper(contest)

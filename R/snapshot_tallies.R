@@ -433,6 +433,12 @@ build_race <- function(clean_dir, target_contest, target_district = NA_integer_,
     # final votes per county, to pick the largest counties for the county figures
     county_votes = pt |> slice_max(time, n = 1, by = geo, with_ties = FALSE) |>
       summarise(votes = sum(total), .by = county) |> arrange(desc(votes)),
+    # final votes and margin per county code, for the county map (figure 13); a and b are the
+    # margin's two sides (D and R in a general)
+    county_final = pt |> slice_max(time, n = 1, by = geo, with_ties = FALSE) |>
+      filter(str_detect(county_cbs, "^\\d{3}$"), county_cbs != "000") |>
+      summarise(county = first(county), votes = sum(total), a = sum(a), b = sum(b), .by = county_cbs) |>
+      mutate(margin = 100 * (a - b) / votes),
     method_running = method_run,
     methods = method_summary(mt, method_run),
     county_methods = method_summary(mt, method_running(mt, by = "county"), by = "county"),

@@ -32,7 +32,7 @@ reporting-speed paper's figures; `ec` numbers are the early-count article's. The
 |---|---|---|---|
 | fig01a, fig01b | `fig01_reporting_speed.R` | Votes (a) and share (b) reported by hour since poll close, per state | AP |
 | fig02 | `fig02_county_reporting_speed.R` | One county's votes reported over the night, by vote method | county files |
-| fig03a–c | `fig03_compare_states.R` | Cross-state comparison: speed, big moves and lead changes (a); share reported by benchmark (b); share vs. shift (c) | state files |
+| fig03a–c | `fig03_compare_states.R` | Cross-state comparison: speed, big moves and lead changes (a); share reported by benchmark, one figure per office (b); share vs. shift (c) | state files |
 | fig04 | `fig04_running_margin.R` | Race-wide running margin against the final result | state files |
 | fig05 | `fig05_method_counted.R` | Share of each vote method's ballots counted over the night | state files |
 | fig06 | `fig06_method_running_margin.R` | Running margin within each vote method | state files |
@@ -41,6 +41,15 @@ reporting-speed paper's figures; `ec` numbers are the early-count article's. The
 | fig08 | `fig08_race_timeline.R` | Vote count updates by race, per state | AP (or `--source state`) |
 | fig09a | `fig09a_az_method_2022_vs_2026.R` | Arizona's vote methods, 2022 against 2026 | state files |
 | fig09b | `fig09b_candidate_votes_by_method.R` | Top two candidates' final votes by method | state files |
+| fig10 | `fig10_call_times.R` | When AP called each U.S. Senate (default) or governor race (`--race gov`), against first poll close | AP |
+| fig11a–c | `fig11_call_speed_2024_vs_2026.R` | Share of U.S. Senate, governor and U.S. House races AP had called by each hour after first poll close, 2024 against 2026, one figure per office | AP (2024 from AP JSON) |
+| fig12a–d | `fig12_senate_call_map.R` | Map of U.S. Senate races AP had called at 1 hour, 4 hours, 12 hours and 36 hours after first poll close, by winner's party | AP |
+| fig13 | `fig13_county_margin_map.R` | County map of a race's final D–R margin, red–blue diverging around an even race | state files |
+| fig14 | `fig14_az_gov_county_2022_vs_2026.R` | Hobbs's margin in each Arizona county, 2022 against 2026, and the change | Arizona Secretary of State (2022), state files (2026) |
+| fig15a, fig15b | `fig15_county_speed_2024_vs_2026.R` | Share of the final vote reported by hours after poll close, 2024 against 2026: named counties and Georgia and North Carolina statewide (a); every Georgia and North Carolina county at 4 hours (b) | 2024 and 2026 state files |
+| fig16a, fig16b | `fig16_call_time_map.R` | Map of when AP called each U.S. Senate (a) and governor (b) race: at poll close, within 1 hour, 1 to 4, 4 to 12 or after 12 hours | AP |
+| fig17a, fig17b | `fig17_reporting_time_map.R` | Map of when each U.S. Senate (a) and governor (b) race reached 90% of its final vote in AP's count: within 1 hour, 1 to 4, 4 to 12, 12 hours to 2 days or after 2 days | AP |
+| fig18 | `fig18_method_mix_2024_vs_2026.R` | Share of Georgia's and North Carolina's votes by voting method, 2024 (president) against 2026 (U.S. Senate) | State files |
 | ec01 | `ec01_margin_direction.R` | Early against final margin, 1 and 4 hours after close | `data/margin_direction/` |
 | ec02 | `ec02_late_moves.R` | How many races moved toward each party, and by how much | `data/margin_direction/` |
 | ec03 | `ec03_early_swing.R` | First hours' running margin for a few races | state files, else AP |
@@ -53,7 +62,9 @@ and `states.csv` for ec01 and ec02, so run it before them.
 
 Run every script from this folder. Data is read from `CBS_DATA_PATH` if set, else
 `MEDSL_DATA_PATH` (default `~/Dropbox-MIT/Rachel Wright/medsl-enr`); set either in
-`~/.Renviron`. Each script writes to its own folder in `outputs/` and replaces its own last figures.
+`~/.Renviron`. Each script writes to its own folder in `outputs/` and replaces its own last figures,
+except figures 1 and 8, whose file names carry the latest AP pull's time, so each run adds new files
+beside the old ones.
 
 **Margin figures** from the state and county snapshots. Options: `--state` (postal codes,
 default every state), `--race` (default `all`, every statewide office; or `sen`, `gov`, `house`
@@ -65,9 +76,12 @@ Rscript code/fig04_running_margin.R --race house --state AZ                # run
 Rscript code/fig05_method_counted.R --state GA                             # share of each method counted, per state
 Rscript code/fig05_method_counted.R --state GA --race sen                  # the same for one race
 Rscript code/fig05_method_counted.R --state GA --race sen --start 1 --end 6   # 1 to 6 hours after polls close
+Rscript code/fig05_method_counted.R --state AZ,GA,PA --benchmarks         # the same shares at each benchmark, states stacked
+Rscript code/fig05_method_counted.R --state GA --race sen --benchmarks --through 2026-11-06   # each method against its count on Nov 6 (Georgia later folds 41% of the vote into a not-split row)
 Rscript code/fig06_method_running_margin.R --race sen,gov                  # running margin by method
 Rscript code/fig07a_method_margin_by_county.R --race sen                   # final margin by method: race-wide, and by county
 Rscript code/fig07b_method_margin_by_race.R --state AZ --race gov,sos,house_1   # final margin by method across races
+Rscript code/fig13_county_margin_map.R --race gov --state GA               # county map of the final margin
 Rscript code/fig03_compare_states.R                                        # cross-state comparison
 Rscript code/fig06_method_running_margin.R --race gov --state VA           # Virginia's governor race
 Rscript code/fig04_running_margin.R --race house_17 --state NY             # New York's 17th
@@ -85,8 +99,59 @@ by method and is named by race, e.g. `fig05_GA_sen_method_counted.png`. Figure 5
 for the period drawn (default polls close to 3 days after), in the race timeline's forms: hours
 after polls close (`6`), a time on election day (`21:00`) or a date and time (`2026-11-06`,
 `"2026-11-06 21:00"`); `--end last` runs through the last snapshot. A windowed figure's file name
-ends `_{start}_to_{end}`. Figures 6 and 7a are skipped for
+ends `_{start}_to_{end}`. With `--benchmarks`, figure 5 instead reads each method's share counted off
+at figure 3b's benchmarks (1 hour, 4 hours, 12 hours, 2 days, 1 week after polls close) and draws them
+as dots, one row per method and one panel per state (or race, with `--race`), all in one figure:
+`fig05_AZ_GA_PA_method_counted_benchmarks.png`, or `fig05_{n}_states_...` past four. As in figure 3b,
+a method's dots stop at its first benchmark with 99% counted; a benchmark before the files' first
+snapshot gets no dot rather than 0%. `--start` and `--end` don't apply to it. Figures 6 and 7a are skipped for
 races whose sources don't split votes by method, and 7a for race-wide-only feeds.
+
+Figure 13 draws one county map per race, `fig13_{race}_county_margin_map.png`: each county shaded
+by its final D–R margin on the red–blue diverging scale, white at an even race, with margins past
+50 points either way (`margin_limit` in the script) in the darkest shade. Counties the state files
+don't cover are grey, with a note giving how many.
+Each map uses an equal-area projection centered on its own state, so north is up; usmap's national
+projection, centered at 100°W, would tilt states far from there.
+It is skipped for races without a D–R margin (primaries), for feeds with statewide totals only, and
+for U.S. House districts, since a county split between districts can't be shaded for one of them.
+
+Figure 14 (`Rscript code/fig14_az_gov_county_2022_vs_2026.R`, no options) compares Katie Hobbs's
+D–R margin in each Arizona county in 2022 (against Kari Lake) and 2026 (against Andy Biggs), counties
+ordered by how far they moved, with the statewide margins in a note. The 2022 counts are in
+`helper_files/AZ_2022_general_gov_county.csv`, taken from the Arizona Secretary of State's final county
+results (results.arizona.vote, election 33; the `all_county_races_33_0_en_10080.json` file on
+cdn1.arizona.vote). They sum to the certified statewide totals. 2026 is the last AZ snapshot on file.
+
+Figure 15 (`Rscript code/fig15_county_speed_2024_vs_2026.R`) compares how fast the same counties
+counted in 2024 and 2026, as each year's share of its own final count in the files. 2024's clean
+files are read from `ENR_2024_PATH` (config.R; default the `24_general` folder in Dropbox-MIT), which
+has timestamped snapshots for only five states: Georgia and North Carolina statewide, Maricopa (AZ;
+Pima's 2024 files hold no votes until the day after the election), Eaton, Ingham, Macomb and Oakland (MI), and Allegheny, Delaware and Philadelphia (PA).
+The contest is 2024's U.S. Senate race (the presidential race in Georgia and North Carolina, whose
+2024 files have no Senate race) and 2026's U.S. Senate race (governor in Arizona and Pennsylvania).
+Reading every snapshot takes a while, so the series is cached in
+`outputs/cache/fig15_county_series.parquet`; `--cache off` rereads them. `--state GA,NC` draws only those states, with a `_GA_NC` suffix on figure 15a
+and the CSV so the full set stays. `--hours 12` draws figure
+15b at 12 hours instead of 4. It also writes `fig15_county_speed_2024_vs_2026.csv`: every county and
+year's final votes, hours to 50%, 90% and 99% reported, and share reported at 1, 4, 12, 48 and 168 hours.
+
+**2024 races in the 2026 scripts.** `code/convert_2024_files.R` rewrites one 2024 contest's clean files
+(`ENR_2024_PATH`, the older cbs-enr schema) in this election's schema, to `outputs/data/enr_2024/24_general/`.
+It drops pulls whose total runs past the last pull's, or where a vote method's count falls back
+(Georgia's from Nov 7, 3:40 PM, and its Jan 2025 file). Then point a race script at that folder:
+
+```bash
+Rscript code/convert_2024_files.R --state GA --race pres
+```
+
+```bash
+CBS_ELECTION_FOLDER=24_general ELECTION_DATE=2024-11-05 AP_CLEAN_PATH=none Rscript code/fig05_method_counted.R --folder "$PWD/outputs/data/enr_2024/24_general" --state GA --race pres
+```
+
+`helper_files/24_general_poll_close.csv` gives 2024's poll close for Georgia and North Carolina. With no
+2024 AP snapshots in the 2026 layout, `AP_CLEAN_PATH=none` leaves AP's percent off the caption.
+
 
 **From the AP feed** (`{folder}/networks/ap/clean/`, or `AP_CLEAN_PATH`):
 
@@ -97,7 +162,52 @@ Rscript code/fig08_race_timeline.R           # vote count updates by race, per s
 Rscript code/fig08_race_timeline.R house     # the same with one lane per U.S. House district
 Rscript code/fig08_race_timeline.R --state GA --race gov --start 19:00 --end "2026-11-04 01:00"
 Rscript code/fig08_race_timeline.R --race house_1,house_5 --state AZ --start 0 --end 72   # hours after poll close
+Rscript code/fig10_call_times.R                 # when AP called each U.S. Senate race
+Rscript code/fig10_call_times.R --race sen,gov  # Senate and governor, one figure each
+Rscript code/fig11_call_speed_2024_vs_2026.R    # share of races AP had called by each hour, 2024 against 2026
+Rscript code/fig11_call_speed_2024_vs_2026.R --ap2024 <folder> --hours 72   # 2024 files elsewhere, longer axis
+Rscript code/fig12_senate_call_map.R             # Senate races called at 1 hour, 4 hours, 12 hours and 36 hours
+Rscript code/fig12_senate_call_map.R --hours 2,6,24,48   # other times, in hours after poll close
+Rscript code/fig16_call_time_map.R               # when AP called each Senate and governor race, one map per office
+Rscript code/fig17_reporting_time_map.R          # when each Senate and governor race reached 90% of its final vote
+Rscript code/fig17_reporting_time_map.R --share 99   # another share of the final vote
+Rscript code/fig18_method_mix_2024_vs_2026.R     # GA and NC votes by method, 2024 against 2026
 ```
+
+`fig10_call_times.R` writes `outputs/fig10_call_times/fig10_{race}_call_times.png` and a `.csv` of
+the call times beside it. Races called after 4 AM ET, or not called, sit at the right edge with their date.
+
+`fig11_call_speed_2024_vs_2026.R` reads 2024 from AP's `ap_metadata.json` and `ap_progress.json`
+(`--ap2024`, default `~/Downloads`) and 2026 from the latest AP clean files. Both years are timed
+from the same clock time, each state's first poll close in `helper_files/{election folder}_poll_close.csv`,
+moved to 2024's election day. Uncontested races and Louisiana's 2024 non-partisan House contests are left out;
+races not yet called stay in the denominator. `--hours` sets the x axis (default 48). It writes
+one figure per office to `outputs/fig11_call_speed/` (`fig11a_sen_`, `fig11b_gov_` and `fig11c_house_call_speed_2024_vs_2026.png`) and `fig11_call_speed_2024_vs_2026.csv` with each race's poll close,
+call time and hours to call.
+
+`fig12_senate_call_map.R` draws one map per time (`fig12a`, `fig12b`, ... in `--hours` order, e.g.
+`fig12b_senate_called_4_hours.png`). A state takes its winner's party color once AP has called its race
+within that many hours of the state's first poll close, gold while it is uncalled, and grey with no
+Senate race. A state with two Senate races counts as called once both are. It also writes
+`fig12_senate_call_times.csv` with each race's poll close, call time and hours to call.
+
+`fig16_call_time_map.R` draws `fig16a_sen_call_time_map.png` and `fig16b_gov_call_time_map.png`
+(`--race gov` for one). Each state is shaded by how soon after its first poll close AP called the
+race: at close of polls (within 5 minutes, `at_close_minutes` in the script), within 1 hour, 1 to 4
+hours or 4 to 12 hours on the purple ramp, darker for sooner, and after 12 hours in gold. The legend
+gives each group's count of races. It also writes `fig16_call_times.csv`.
+
+`fig17_reporting_time_map.R` draws the same maps for counting instead of calling:
+`fig17a_sen_reporting_time_map.png` and `fig17b_gov_reporting_time_map.png` (`--race gov` for one).
+Each state is shaded by how soon after its first poll close AP's running count first reached 90% of
+the race's final vote (`--share`; the final vote is AP's latest pull): within 1 hour, 1 to 4, 4 to 12
+hours or 12 hours to 2 days on the purple ramp, and after 2 days in gold. It reads every AP contests
+pull since election day and writes `fig17_reporting_times.csv` with each race's time to that share.
+
+`fig18_method_mix_2024_vs_2026.R` reads the converted 2024 files, so run
+`Rscript code/convert_2024_files.R --state GA,NC --race pres` first. Each state-year is its last pull
+with a clean split by method; Georgia 2026 stops before Nov 6, when its feed folds precincts into a
+not-split row. It writes `fig18_GA_NC_method_mix_2024_vs_2026.png` and `fig18_method_mix_2024_vs_2026.csv`.
 
 `fig08_race_timeline.R` options: `--state` (postal codes), `--race` (AP office codes such as `sen,gov`,
 or `house` / `house_7`), and `--start` / `--end` (an ET time, or hours after the state's polls
@@ -170,11 +280,13 @@ vote reported and the shift in two-party share from its final value (in a genera
 the Republican share, so a positive shift is a blue shift still to come; in a primary,
 the eventual winner's share). Poll close times (Eastern) go in
 `helper_files/{election folder}_poll_close.csv`; without one, a race's clock starts at its
-first results. For states that span two time zones the earlier close is used.
+first results. For states that span two time zones the earlier close is used. A benchmark before
+a race's first snapshot counts as 0% reported, so a feed that starts late (Minnesota's first 2026
+file is from 5 hours after polls closed, already at 99%) shows 0% at the early benchmarks.
 
 | File | Contents |
 |---|---|
-| `fig03b_share_reported_by_benchmark.png` | Share reported at each benchmark, by race |
+| `fig03b_{office}_share_reported_by_benchmark.png` | Share reported at each benchmark, by race; one figure per office (`gov`, `sen`). A race's dots stop at its first benchmark with 99% reported (`done_share` in `R/compare.R`) |
 | `fig03c_share_vs_distance_by_benchmark.png` | Share reported against absolute shift at 1, 4 and 12 hours |
 
 Races whose margin isn't meaningful can be listed in `helper_files/{election folder}_exclude.csv`

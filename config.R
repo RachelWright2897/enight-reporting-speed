@@ -14,6 +14,11 @@ if (nzchar(Sys.getenv("AP_CLEAN_PATH"))) AP_CLEAN_PATH = Sys.getenv("AP_CLEAN_PA
 # the CBS / MEDSL folders above when this one has no county files.
 COUNTY_CLEAN_PATH = Sys.getenv("COUNTY_CLEAN_PATH", "/d/research/medsl-enr/26_general/{ST}/clean")
 
+# The 2024 general's clean files ({ST}/clean/{ST}[_{County}]_{timestamp}.parquet, the older
+# cbs-enr schema), for figure 15's 2024 against 2026 county comparison. Set ENR_2024_PATH in
+# ~/.Renviron to read them from elsewhere.
+ENR_2024_PATH = Sys.getenv("ENR_2024_PATH", path.expand("~/Library/CloudStorage/Dropbox-MIT/Rachel Wright/24_general"))
+
 # Everything the scripts in code/ write (git ignores outputs/): each figure script writes to
 # outputs/{figure id}_{name}/ (FIGURES in R/figure_helpers.R), tables for other scripts go to
 # outputs/data/, and state kept between runs (fig02's county histories) to outputs/cache/.

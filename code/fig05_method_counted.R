@@ -5,10 +5,23 @@
 #   Rscript code/fig05_method_counted.R --state GA,PA
 #   Rscript code/fig05_method_counted.R --state GA --race sen
 #   Rscript code/fig05_method_counted.R --state GA --race sen --start 0 --end 8
+#   Rscript code/fig05_method_counted.R --state AZ,GA,PA --benchmarks
+#
+# --benchmarks draws the same shares as dots at figure 3b's benchmarks (1 hour, 4 hours, 12 hours,
+# 2 days, 1 week after polls close) instead of lines: one row per method and, in one figure, a panel
+# per state (or per race, with --race), written to fig05_{states or race_ids}_method_counted_benchmarks.png
+# (fig05_{n}_states_... past four). Dots stop at 99% counted; a benchmark before the files' first
+# snapshot has no dot.
 #
 # --start and --end set the period drawn (default polls close to 3 days after): a number is hours
 # after polls close, "21:00" a time on election day, "2026-11-06" or "2026-11-06 21:00" a date
 # and time (ET). --end last runs through the last snapshot.
+#
+# --through "2026-11-06" reads only the snapshots up to that time (ET), so each method is measured
+# against its count then, not at the feed's last snapshot. For feeds that later fold precincts into
+# one not-split-by-method row (Georgia moved 927 precincts, 41% of the vote, there from Nov 6 to 9),
+# which leaves each method's final count short. Figures get a _through_{date} suffix and a note.
+#   Rscript code/fig05_method_counted.R --state GA --race sen,gov --benchmarks --through 2026-11-06
 #
 # When AP carries a top-of-ticket race (president, Senate or governor) and has under 99% reporting
 # as of the feed's last snapshot, the caption gives AP's percent and each method is measured
@@ -47,12 +60,12 @@ close_hours_axis <- function(from = 0, to = close_axis_max) {
 
 # --start and --end for this script; race_run() takes the rest
 fig5_window_args <- function(args = commandArgs(trailingOnly = TRUE)) {
-  opts <- list(start = NULL, end = NULL)
+  opts <- list(start = NULL, end = NULL, through = NULL)
   rest <- character()
-  args <- unlist(lapply(args, \(a) if (grepl("^--(start|end)=", a)) c(sub("=.*", "", a), sub("^[^=]*=", "", a)) else a))
+  args <- unlist(lapply(args, \(a) if (grepl("^--(start|end|through)=", a)) c(sub("=.*", "", a), sub("^[^=]*=", "", a)) else a))
   i <- 1
   while (i <= length(args)) {
-    if (args[i] %in% c("--start", "--end") && i < length(args)) {
+    if (args[i] %in% c("--start", "--end", "--through") && i < length(args)) {
       opts[[sub("^--", "", args[i])]] <- args[i + 1]
       i <- i + 2
     } else {
@@ -68,7 +81,26 @@ fig5_window_args <- function(args = commandArgs(trailingOnly = TRUE)) {
   if (!is.null(from) && !is.null(to) && numeric(opts$start) == numeric(opts$end) && from >= to) {
     cli::cli_abort("--start ({.val {opts$start}}) must come before --end ({.val {opts$end}}).")
   }
+  if (!is.null(opts$through)) {
+    opts$through <- lubridate::ymd_hms(opts$through, tz = TZ, truncated = 3, quiet = TRUE)
+    if (is.na(opts$through)) cli::cli_abort("Can't read --through; use \"2026-11-06\" or \"2026-11-06 12:00\".")
+  }
   c(opts, list(rest = rest))
+}
+
+# --through: snapshot_files() keeps only the files stamped by then, and every figure says so
+through_suffix <- ""
+through_note <- NULL
+use_snapshots_through <- function(through) {
+  all_files <- snapshot_files
+  assign("snapshot_files", function(clean_dir) {
+    files <- all_files(clean_dir)
+    files <- files[lubridate::ymd_hms(str_extract(basename(files), ts_regex), tz = TZ) <= through]
+    if (!length(files)) stop("No snapshots by --through in ", clean_dir)
+    files
+  }, envir = globalenv())
+  assign("through_suffix", paste0("_through_", format(through, "%Y_%m_%d")), envir = globalenv())
+  assign("through_note", paste0("Each method's share is of its count at ", as_of_et(through), "."), envir = globalenv())
 }
 
 #' One state's figure, across every contest: b from ballots_by_method()
@@ -141,7 +173,7 @@ draw_method_counted <- function(b, state, out_name, subtitle, caption, ap = NULL
     out_name <- sub("\\.png$", paste0("_", stamp(window_start), "_to_", stamp(window_end), ".png"), out_name)
     subtitle <- paste0(subtitle, ", ", timeline_clock(window_start), "\u2013", timeline_clock(window_end), " ET")
   }
-  out_file <- fresh_figure(fig_dir, out_name)
+  out_file <- fresh_figure(fig_dir, sub("\\.png$", paste0(through_suffix, ".png"), out_name))
 
   all_ballots <- summarise(b, ballots = sum(ballots), .by = time) |> arrange(time)
   shown <- all_ballots$ballots[all_ballots$time <= window_end]
@@ -178,7 +210,7 @@ draw_method_counted <- function(b, state, out_name, subtitle, caption, ap = NULL
       y = if (partial) paste0("Share of method's ", unit, " at ", round(ap$pct), "% reporting")
           else paste0("Share of method's ", unit, " counted"),
       caption = caption,
-      tag = join_notes(method_note, late_note)
+      tag = join_notes(method_note, late_note, through_note)
     ) +
     theme_medsl() +
     note_theme +
@@ -193,14 +225,145 @@ draw_method_counted <- function(b, state, out_name, subtitle, caption, ap = NULL
   invisible(out_file)
 }
 
+# ---- Benchmark view (--benchmarks) ---------------------------------------------------------
+# The same shares read off at figure 3b's benchmarks after polls close (benchmark_hours in
+# R/compare.R): one row per vote method, one dot per benchmark, a panel per state (or race).
+
+#' One panel's points. b: as for draw_method_counted(). Each method's share at a benchmark is its
+#' last snapshot by then; a benchmark before the feed's first snapshot has no dot (no data, not
+#' 0% counted), and each method's dots stop at its first benchmark with done_share counted.
+method_benchmarks <- function(b, state, panel) {
+  method_levels <- intersect(names(method_labels), unique(b$method[b$ballots > 0]))
+  if (length(method_levels) < 2) {
+    message(panel, ": one vote method only, so no benchmark rows")
+    return(NULL)
+  }
+  close_time <- poll_close_time(state)
+  close_source <- "poll close"
+  if (is.na(close_time)) {
+    close_time <- min(b$time[b$ballots > 0])
+    close_source <- "first results"
+  }
+  first_snapshot <- min(b$time)
+  b <- filter(b, method %in% method_levels) |> arrange(time)
+  purrr::imap(benchmark_hours, \(h, name) {
+    at <- close_time + h * 3600
+    b |>
+      filter(time <= at) |>
+      slice_max(time, n = 1, by = method, with_ties = FALSE) |>
+      transmute(method, share = share_counted) |>
+      right_join(tibble(method = method_levels), by = "method") |>
+      mutate(benchmark = name, hours = h, share = if (at < first_snapshot) NA_real_ else coalesce(share, 0))
+  }) |>
+    purrr::list_rbind() |>
+    mutate(panel = panel, close_source = close_source) |>
+    arrange(method, hours) |>
+    filter(!is.na(share)) |>
+    filter(cumsum(dplyr::lag(share >= done_share, default = FALSE)) == 0, .by = method)
+}
+
+# "Arizona", "Arizona and Georgia", "Arizona, Georgia and Ohio"; past n_max, "12 states"
+name_list <- function(x, n_max, other) {
+  n <- length(x)
+  if (n > n_max) return(paste(n, other))
+  if (n <= 2) return(paste(x, collapse = " and "))
+  paste0(paste(x[-n], collapse = ", "), " and ", x[n])
+}
+
+#' Every panel's points in one figure: points from method_benchmarks(), bound together
+draw_method_benchmarks <- function(points, out_name, scope, unit = "ballots", fig_dir = figure_dir("fig05")) {
+  out_file <- fresh_figure(fig_dir, sub("\\.png$", paste0(through_suffix, ".png"), out_name))
+  method_levels <- intersect(names(method_labels), unique(points$method))
+  points <- points |>
+    mutate(method = factor(method, levels = rev(method_levels)),
+           benchmark = factor(benchmark, levels = names(benchmark_hours)),
+           panel = factor(panel, levels = unique(panel)))
+  n_panels <- nlevels(points$panel)
+  fallback <- unique(as.character(points$panel[points$close_source == "first results"]))
+  notes <- c(
+    paste0("Dots stop once a method reaches ", percent(done_share), " counted. ",
+           "No dot: no snapshot in the files by then."),
+    through_note,
+    if (unit == "ballots") "Ballots estimated as the most votes in any contest, by precinct and method.",
+    if (length(fallback)) paste0("Hours from first results for ", paste(fallback, collapse = ", "), ".")
+  )
+
+  n_rows <- nrow(distinct(points, panel, method))
+  fig_height <- max(4, 2 + 0.32 * n_rows + 0.25 * n_panels)   # inches
+
+  p <- ggplot(points, aes(share, method)) +
+    geom_line(aes(group = method), color = "#C4C4C4", linewidth = 0.8) +
+    geom_point(aes(color = benchmark), size = 2.6) +
+    scale_color_manual(values = benchmark_colors, name = "After polls close", drop = FALSE) +
+    scale_y_discrete(labels = method_labels) +
+    scale_x_continuous(labels = percent, limits = c(0, 1)) +
+    labs(
+      title = "Share of Each Vote Method Counted at Each Benchmark After Polls Close",
+      subtitle = scope,
+      x = paste0("Share of method's ", unit, " counted"), y = NULL,
+      caption = medsl_caption(source = "state and county election websites"),
+      tag = paste(notes, collapse = "\n")
+    ) +
+    theme_medsl() +
+    note_theme +
+    # notes 0.12 in above the bottom edge whatever the height, level with the source caption
+    theme(legend.position = "right", plot.tag.position = c(0.99, 0.12 / fig_height))
+  if (n_panels > 1) p <- p + facet_wrap(~panel, ncol = 1, strip.position = "left", scales = "free_y") +
+    theme(strip.placement = "outside", strip.text.y.left = element_text(angle = 0, hjust = 1, face = "bold"))
+
+  ggsave_medsl(out_file, p, width = 9, height = fig_height, limitsize = FALSE)
+  message("Wrote ", out_file)
+  invisible(out_file)
+}
+
 if (sys.nframe() == 0) {
-  window <- fig5_window_args()
+  args <- commandArgs(trailingOnly = TRUE)
+  benchmarks <- "--benchmarks" %in% args
+  window <- fig5_window_args(setdiff(args, "--benchmarks"))
+  if (!is.null(window$through)) use_snapshots_through(window$through)
   run <- race_run(window$rest)
-  if (identical(run$contest, "all")) {
+  state_name <- \(st) coalesce(state.name[match(st, state.abb)], st)
+  if (benchmarks && (!is.null(window$start) || !is.null(window$end))) {
+    cli::cli_warn("--start and --end don't apply to --benchmarks; the benchmarks run from polls close.")
+  }
+
+  if (!benchmarks && identical(run$contest, "all")) {
     for_each_state(run, \(state, clean_dir, election_date) {
       plot_method_counted(ballots_by_method(clean_dir, election_date = election_date), state, window)
     })
-  } else {
+  } else if (!benchmarks) {
     invisible(for_each_race(run, \(x) plot_race_method_counted(x, window)))
+  } else if (identical(run$contest, "all")) {
+    # one figure, a panel per state, across every contest
+    points <- list()
+    for_each_state(run, \(state, clean_dir, election_date) {
+      b <- ballots_by_method(clean_dir, election_date = election_date)
+      points[[state]] <<- method_benchmarks(b, state, state_name(state))
+    })
+    states <- names(Filter(Negate(is.null), points))
+    points <- purrr::list_rbind(points)
+    if (is.null(points) || nrow(points) == 0) cli::cli_abort("No state with two or more vote methods to draw.")
+    n <- length(states)
+    tag <- if (n <= 4) paste(states, collapse = "_") else paste0(n, "_states")
+    draw_method_benchmarks(points, figure_name("fig05", paste0(tag, "_method_counted_benchmarks.png")),
+                           scope = paste0(name_list(state_name(states), n_max = 4, other = "states"), " ballots, all contests"))
+  } else {
+    # one figure, a panel per race, from each race's own votes by method
+    points <- list()
+    ids <- character()
+    invisible(for_each_race(run, \(x) {
+      ctx <- race_context(x)
+      b <- transmute(x$method_running, method, time, ballots = total, share_counted)
+      points[[x$race_id]] <<- method_benchmarks(b, ctx$state, ctx$scope)
+      ids <<- c(ids, x$race_id)
+    }))
+    ids <- intersect(ids, names(Filter(Negate(is.null), points)))
+    points <- purrr::list_rbind(points)
+    if (is.null(points) || nrow(points) == 0) cli::cli_abort("No race with two or more vote methods to draw.")
+    n <- n_distinct(points$panel)
+    tag <- if (n <= 4) paste(ids, collapse = "_") else paste0(n, "_races")
+    draw_method_benchmarks(points, figure_name("fig05", paste0(tag, "_method_counted_benchmarks.png")),
+                           scope = name_list(levels(factor(points$panel, unique(points$panel))), n_max = 2, other = "races"),
+                           unit = "votes")
   }
 }

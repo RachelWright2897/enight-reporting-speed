@@ -28,6 +28,11 @@ medsl_fonts(dpi = 300)
 big_move_pp <- 1
 start_share <- 0.05
 benchmark_hours <- c(`1 hour` = 1, `4 hours` = 4, `12 hours` = 12, `2 days` = 48, `1 week` = 168)
+# share reported at which figures 3b and 5's benchmark view stop drawing a race's later benchmarks
+done_share <- 0.99
+# benchmarks are ordered in time, so they take a sequential ramp, pale (1 hour) to dark (1 week);
+# shared by figure 3b and figure 5's benchmark view
+benchmark_colors <- setNames(c("#9FDDF3", "#59CBF5", "#3791FF", "#156DD0", "#0B2E4F"), names(benchmark_hours))
 
 office_short <- c(
   sen = "Senate", gov = "Governor", ltgov = "Lt. Governor", ag = "Attorney General",
@@ -209,27 +214,51 @@ compare_states <- function(races, out_dir, folder, config_dir = "helper_files") 
     if (length(fallback)) paste0(" (first results for ", paste(fallback, collapse = ", "), ")") else "",
     "."
   )
-  # benchmarks are ordered in time, so they take a sequential ramp, pale (1 hour) to dark (1 week)
-  bench_colors <- setNames(c("#9FDDF3", "#59CBF5", "#3791FF", "#156DD0", "#0B2E4F"), names(benchmark_hours))
+  bench_colors <- benchmark_colors
 
-  # 4. Share of the final vote reported at each benchmark, slowest races at bottom
-  order_4h <- bench |> filter(benchmark == "4 hours") |> arrange(share_reported) |> pull(label)
-  p4 <- ggplot(mutate(bench, label = factor(label, levels = order_4h)), aes(share_reported, label)) +
-    geom_line(aes(group = label), color = "#C4C4C4", linewidth = 0.8) +
-    geom_point(aes(color = benchmark), size = 2.6) +
-    scale_color_manual(values = bench_colors, name = "After poll close") +
-    scale_x_continuous(labels = percent, limits = c(0, 1)) +
-    labs(
-      title = "Share of Final Vote Reported at Each Benchmark After Poll Close",
-      subtitle = paste0(scope, ", ordered by 4-hour share"),
-      x = "Share of the final vote reported", y = NULL,
-      caption = caption, tag = notes(close_note, excluded_note)
-    ) +
-    theme_medsl() +
-    note_theme +
-    theme(legend.position = "right")
-  ggsave_medsl(fs::path(out_dir, figure_name("fig03", "share_reported_by_benchmark.png", panel = "b")), p4, width = 9, height = rows_height,
-               limitsize = FALSE)
+  # 4. Share of the final vote reported at each benchmark, slowest races at bottom: one figure per
+  # office (fig03b_sen_..., fig03b_gov_...), so Senate and governor races aren't mixed in one ranking
+  bench <- mutate(bench, office = str_match(race_id, "^[A-Z]{2}_([a-z]+)")[, 2])
+  for (office in sort(unique(bench$office))) {
+    office_bench <- filter(bench, .data$office == .env$office)
+    n_races <- n_distinct(office_bench$race_id)
+    office_name <- coalesce(office_short[office], office)
+    office_scope <- paste0(n_races, " ", office_name, if (n_races == 1) " race" else " races", " in ",
+                           n_distinct(office_bench$state), if (n_distinct(office_bench$state) == 1) " state, " else " states, ", folder)
+    order_4h <- office_bench |> filter(benchmark == "4 hours") |> arrange(share_reported) |> pull(label)
+    office_fallback <- unique(office_bench$label[office_bench$close_source == "first results"])
+    office_close_note <- paste0(
+      "Hours after poll close",
+      if (length(office_fallback)) paste0(" (first results for ", paste(office_fallback, collapse = ", "), ")") else "",
+      "."
+    )
+    office_excluded <- summary$label[summary$excluded & str_detect(summary$race_id, paste0("^[A-Z]{2}_", office, "(_|$)"))]
+    office_excluded_note <- if (length(office_excluded)) paste0("Excluded: ", paste(office_excluded, collapse = ", "), ".") else NULL
+
+    # Each race's dots stop at its first benchmark with 99% or more reported: later ones would only
+    # stack on top of it at the right edge. Ordering (order_4h, above) still uses every benchmark.
+    office_plot <- office_bench |>
+      arrange(race_id, hours) |>
+      filter(cumsum(dplyr::lag(share_reported >= done_share, default = FALSE)) == 0, .by = race_id)
+    done_note <- paste0("Dots stop once a race reaches ", percent(done_share), " reported.")
+
+    p4 <- ggplot(mutate(office_plot, label = factor(label, levels = order_4h)), aes(share_reported, label)) +
+      geom_line(aes(group = label), color = "#C4C4C4", linewidth = 0.8) +
+      geom_point(aes(color = benchmark), size = 2.6) +
+      scale_color_manual(values = bench_colors, name = "After poll close", drop = FALSE) +
+      scale_x_continuous(labels = percent, limits = c(0, 1)) +
+      labs(
+        title = "Share of Final Vote Reported at Each Benchmark After Poll Close",
+        subtitle = paste0(office_scope, ", ordered by 4-hour share"),
+        x = "Share of the final vote reported", y = NULL,
+        caption = caption, tag = notes(office_close_note, done_note, office_excluded_note)
+      ) +
+      theme_medsl() +
+      note_theme +
+      theme(legend.position = "right")
+    ggsave_medsl(fs::path(out_dir, figure_name("fig03", paste0(office, "_share_reported_by_benchmark.png"), panel = "b")), p4,
+                 width = 9, height = max(5, 1.5 + 0.11 * n_races), limitsize = FALSE)
+  }
 
   # 6. Speed against convergence at the election-night benchmarks
   night <- bench |> filter(benchmark %in% c("1 hour", "4 hours", "12 hours"), !is.na(abs_shift))

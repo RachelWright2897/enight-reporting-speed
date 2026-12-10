@@ -1,15 +1,18 @@
-# Figure 14: Katie Hobbs's margin in each Arizona county, 2022 (against Kari Lake) and 2026
-# (against Andy Biggs). One row per county: an open dot at the 2022 margin, a filled dot at 2026,
+# Figure 14: the Democrat's margin in each Arizona county, 2022 and 2026, for governor (Katie Hobbs,
+# against Kari Lake in 2022 and Andy Biggs in 2026) or Secretary of State (Adrian Fontes, against
+# Mark Finchem in 2022 and Alexander Kolodin in 2026). One row per county: an open dot at the 2022 margin, a filled dot at 2026,
 # joined by a line colored by which way the county moved, with the change written beside it.
 # Rows run from the biggest move toward Democrats at top to the biggest toward Republicans.
 # Margin is D minus R as a share of all votes cast in the race, both years.
 #
-# 2022: helper_files/AZ_2022_general_gov_county.csv, the Arizona Secretary of State's final
+# 2022: helper_files/AZ_2022_general_{race}_county.csv, the Arizona Secretary of State's final
 # county results (results.arizona.vote, election 33, upload of 2023-01-03; all_county_races file
 # on cdn1.arizona.vote), which sum to the certified statewide totals. 2026: the last AZ snapshot
 # on file (county_final from build_race()), not certified results.
-#   Rscript code/fig14_az_gov_county_2022_vs_2026.R
-# Writes outputs/fig14_az_gov_county_2022_vs_2026/fig14_AZ_gov_county_margin_2022_vs_2026.png
+#   Rscript code/fig14_az_gov_county_2022_vs_2026.R               # governor
+#   Rscript code/fig14_az_gov_county_2022_vs_2026.R --race sos    # Secretary of State
+#   Rscript code/fig14_az_gov_county_2022_vs_2026.R --race sos --folder "<dir>/26_general"   # other 2026 files
+# Writes outputs/fig14_az_gov_county_2022_vs_2026/fig14_AZ_{race}_county_margin_2022_vs_2026.png
 source("setup.R")
 
 label_margin <- \(v) case_when(round(v, 1) == 0 ~ "Even", v > 0 ~ paste0("D +", abs(round(v, 1))),
@@ -17,7 +20,17 @@ label_margin <- \(v) case_when(round(v, 1) == 0 ~ "Even", v > 0 ~ paste0("D +", 
 label_shift <- \(v) case_when(round(v, 1) == 0 ~ "No change", v > 0 ~ sprintf("%.1f toward D", abs(v)),
                               TRUE ~ sprintf("%.1f toward R", abs(v)))
 
-y2022 <- readr::read_csv(fs::path(CONFIG_DIR, "AZ_2022_general_gov_county.csv"), show_col_types = FALSE) |>
+races <- list(
+  gov = list(title = "Governor Margin by County, 2022 and 2026",
+             subtitle = "Arizona: Hobbs (D) against Lake (R) in 2022 and Biggs (R) in 2026"),
+  sos = list(title = "Secretary of State Margin by County, 2022 and 2026",
+             subtitle = "Arizona: Fontes (D) against Finchem (R) in 2022 and Kolodin (R) in 2026")
+)
+opts <- parse_flags(commandArgs(trailingOnly = TRUE), c("race", "folder"))
+race <- opts$race %||% "gov"
+if (!race %in% names(races)) cli::cli_abort("{.arg --race} is one of {.val {names(races)}}, not {.val {race}}.")
+
+y2022 <- readr::read_csv(fs::path(CONFIG_DIR, paste0("AZ_2022_general_", race, "_county.csv")), show_col_types = FALSE) |>
   transmute(county, margin_2022 = 100 * (dem_votes - rep_votes) / total_votes,
             dem_2022 = dem_votes, rep_2022 = rep_votes, total_2022 = total_votes)
 
@@ -57,8 +70,8 @@ draw <- function(x) {
     scale_x_continuous(labels = label_margin, breaks = scales::breaks_pretty(n = 7),
                        expand = expansion(mult = c(0.03, 0.12))) +
     labs(
-      title = "Governor Margin by County, 2022 and 2026",
-      subtitle = "Arizona: Hobbs (D) against Lake (R) in 2022 and Biggs (R) in 2026",
+      title = races[[race]]$title,
+      subtitle = races[[race]]$subtitle,
       x = "D–R margin (pp)", y = NULL,
       caption = medsl_caption(source = "Arizona Secretary of State; state and county election websites"),
       tag = paste0(state_note, "\n2026 is the last snapshot on file, not certified results.")
@@ -68,10 +81,10 @@ draw <- function(x) {
     theme(legend.position = "top", legend.box = "horizontal") +
     guides(color = guide_legend(order = 1), shape = guide_legend(order = 2))
 
-  out_file <- fresh_figure(figure_dir("fig14"), figure_name("fig14", "AZ_gov_county_margin_2022_vs_2026.png"))
+  out_file <- fresh_figure(figure_dir("fig14"), figure_name("fig14", paste0("AZ_", race, "_county_margin_2022_vs_2026.png")))
   ggsave_medsl(out_file, p, width = 9, height = 6)
   message("Wrote ", out_file)
   invisible(both)
 }
 
-if (sys.nframe() == 0) invisible(for_each_race(race_run(c("--state", "AZ", "--race", "gov")), draw))
+if (sys.nframe() == 0) invisible(for_each_race(race_run(c("--state", "AZ", "--race", race, if (!is.null(opts$folder)) c("--folder", opts$folder))), draw))

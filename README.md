@@ -45,7 +45,7 @@ reporting-speed paper's figures; `ec` numbers are the early-count article's. The
 | fig11a–c | `fig11_call_speed_2024_vs_2026.R` | Share of U.S. Senate, governor and U.S. House races AP had called by each hour after first poll close, 2024 against 2026, one figure per office | AP (2024 from AP JSON) |
 | fig12a–d | `fig12_senate_call_map.R` | Map of U.S. Senate races AP had called at 1 hour, 4 hours, 12 hours and 36 hours after first poll close, by winner's party | AP |
 | fig13 | `fig13_county_margin_map.R` | County map of a race's final D–R margin, red–blue diverging around an even race | state files |
-| fig14 | `fig14_az_gov_county_2022_vs_2026.R` | Hobbs's margin in each Arizona county, 2022 against 2026, and the change | Arizona Secretary of State (2022), state files (2026) |
+| fig14 | `fig14_az_gov_county_2022_vs_2026.R` | The Democrat's margin in each Arizona county for governor or Secretary of State, 2022 against 2026, and the change | Arizona Secretary of State (2022), state files (2026) |
 | fig15a, fig15b | `fig15_county_speed_2024_vs_2026.R` | Share of the final vote reported by hours after poll close, 2024 against 2026: named counties and Georgia and North Carolina statewide (a); every Georgia and North Carolina county at 4 hours (b) | 2024 and 2026 state files |
 | fig16a, fig16b | `fig16_call_time_map.R` | Map of when AP called each U.S. Senate (a) and governor (b) race: at poll close, within 1 hour, 1 to 4, 4 to 12 or after 12 hours | AP |
 | fig17a, fig17b | `fig17_reporting_time_map.R` | Map of when each U.S. Senate (a) and governor (b) race reached 90% of its final vote in AP's count: within 1 hour, 1 to 4, 4 to 12, 12 hours to 2 days or after 2 days | AP |
@@ -82,6 +82,8 @@ Rscript code/fig06_method_running_margin.R --race sen,gov                  # run
 Rscript code/fig07a_method_margin_by_county.R --race sen                   # final margin by method: race-wide, and by county
 Rscript code/fig07b_method_margin_by_race.R --state AZ --race gov,sos,house_1   # final margin by method across races
 Rscript code/fig13_county_margin_map.R --race gov --state GA               # county map of the final margin
+Rscript code/fig14_az_gov_county_2022_vs_2026.R                           # AZ governor margin by county, 2022 vs 2026
+Rscript code/fig14_az_gov_county_2022_vs_2026.R --race sos --folder "<dir>/26_general"   # the same for Secretary of State
 Rscript code/fig03_compare_states.R                                        # cross-state comparison
 Rscript code/fig06_method_running_margin.R --race gov --state VA           # Virginia's governor race
 Rscript code/fig04_running_margin.R --race house_17 --state NY             # New York's 17th
@@ -116,12 +118,18 @@ projection, centered at 100°W, would tilt states far from there.
 It is skipped for races without a D–R margin (primaries), for feeds with statewide totals only, and
 for U.S. House districts, since a county split between districts can't be shaded for one of them.
 
-Figure 14 (`Rscript code/fig14_az_gov_county_2022_vs_2026.R`, no options) compares Katie Hobbs's
-D–R margin in each Arizona county in 2022 (against Kari Lake) and 2026 (against Andy Biggs), counties
-ordered by how far they moved, with the statewide margins in a note. The 2022 counts are in
-`helper_files/AZ_2022_general_gov_county.csv`, taken from the Arizona Secretary of State's final county
+Figure 14 (`Rscript code/fig14_az_gov_county_2022_vs_2026.R`, or `--race sos`) compares the Democrat's
+D–R margin in each Arizona county in 2022 and 2026: for governor, Katie Hobbs against Kari Lake, then
+Andy Biggs; for Secretary of State, Adrian Fontes against Mark Finchem, then Alexander Kolodin. Counties
+are ordered by how far they moved, with the statewide margins in a note. The 2022 counts are in
+`helper_files/AZ_2022_general_gov_county.csv` and `AZ_2022_general_sos_county.csv`, taken from the Arizona Secretary of State's final county
 results (results.arizona.vote, election 33; the `all_county_races_33_0_en_10080.json` file on
 cdn1.arizona.vote). They sum to the certified statewide totals. 2026 is the last AZ snapshot on file.
+Figure 14 takes only `--race` (`gov`, the default, or `sos`) and `--folder`; it always draws Arizona.
+The pipeline's AZ clean files hold governor and House only, so `--race sos` needs `--folder` pointing
+at an election folder whose `AZ/clean/` has a snapshot with the Secretary of State race in it, such as
+the Nov 19 file cleaned from the state's export (`AZ_2026_11_19_17_37_26`). Figures are written to
+`outputs/fig14_az_gov_county_2022_vs_2026/fig14_AZ_{race}_county_margin_2022_vs_2026.png`.
 
 Figure 15 (`Rscript code/fig15_county_speed_2024_vs_2026.R`) compares how fast the same counties
 counted in 2024 and 2026, as each year's share of its own final count in the files. 2024's clean

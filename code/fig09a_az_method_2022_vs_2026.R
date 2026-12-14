@@ -6,7 +6,7 @@
 # the one with the most votes in each year. 2022 has vote methods only statewide, and counts mail and
 # early in-person together as early ballots ("adv" in the clean file), so 2026's early in-person and
 # mail are combined to match. Write-ins are left out of both years, since 2022 doesn't split them by
-# method. Inputs are clean-schema files: 2022 from ~/Desktop/clean_az_2022.R, 2026 the latest AZ
+# method. Inputs are clean-schema files: 2022 from cleaning/clean_az_2022.R, 2026 the latest AZ
 # snapshot.
 #   Rscript code/fig09a_az_method_2022_vs_2026.R
 #   Rscript code/fig09a_az_method_2022_vs_2026.R --candidate hobbs     # one candidate's votes in that race (by surname)
@@ -16,7 +16,7 @@ source("setup.R")
 
 opts <- parse_flags(commandArgs(trailingOnly = TRUE), c("y2022", "y2026", "candidate"))
 who <- if (!is.null(opts$candidate)) tolower(str_squish(opts$candidate))
-y2022 <- opts$y2022 %||% path.expand("~/Desktop/AZ_2022_general_2023_01_03_17_49_09.parquet")
+y2022 <- opts$y2022 %||% "data/az_2022/AZ_2022_general_2023_01_03_17_49_09.parquet"
 y2026 <- opts$y2026 %||% {
   roots <- c(CBS_DATA_PATH, MEDSL_DATA_PATH)
   dirs <- file.path(roots[nzchar(roots)], ELECTION_FOLDER, "AZ", "clean")

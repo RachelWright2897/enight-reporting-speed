@@ -1,6 +1,7 @@
 # Figure 14: the Democrat's margin in each Arizona county, 2022 and 2026, for governor (Katie Hobbs,
-# against Kari Lake in 2022 and Andy Biggs in 2026) or Secretary of State (Adrian Fontes, against
-# Mark Finchem in 2022 and Alexander Kolodin in 2026). One row per county: an open dot at the 2022 margin, a filled dot at 2026,
+# against Kari Lake in 2022 and Andy Biggs in 2026), Secretary of State (Adrian Fontes, against
+# Mark Finchem in 2022 and Alexander Kolodin in 2026) or attorney general (Kris Mayes, against
+# Abraham Hamadeh in 2022 and Warren Petersen in 2026). One row per county: an open dot at the 2022 margin, a filled dot at 2026,
 # joined by a line colored by which way the county moved, with the change written beside it.
 # Rows run from the biggest move toward Democrats at top to the biggest toward Republicans.
 # Margin is D minus R as a share of all votes cast in the race, both years.
@@ -11,6 +12,7 @@
 # on file (county_final from build_race()), not certified results.
 #   Rscript code/fig14_az_gov_county_2022_vs_2026.R               # governor
 #   Rscript code/fig14_az_gov_county_2022_vs_2026.R --race sos    # Secretary of State
+#   Rscript code/fig14_az_gov_county_2022_vs_2026.R --race ag     # attorney general
 #   Rscript code/fig14_az_gov_county_2022_vs_2026.R --race sos --folder "<dir>/26_general"   # other 2026 files
 # Writes outputs/fig14_az_gov_county_2022_vs_2026/fig14_AZ_{race}_county_margin_2022_vs_2026.png
 source("setup.R")
@@ -24,7 +26,9 @@ races <- list(
   gov = list(title = "Governor Margin by County, 2022 and 2026",
              subtitle = "Arizona: Hobbs (D) against Lake (R) in 2022 and Biggs (R) in 2026"),
   sos = list(title = "Secretary of State Margin by County, 2022 and 2026",
-             subtitle = "Arizona: Fontes (D) against Finchem (R) in 2022 and Kolodin (R) in 2026")
+             subtitle = "Arizona: Fontes (D) against Finchem (R) in 2022 and Kolodin (R) in 2026"),
+  ag = list(title = "Attorney General Margin by County, 2022 and 2026",
+            subtitle = "Arizona: Mayes (D) against Hamadeh (R) in 2022 and Petersen (R) in 2026")
 )
 opts <- parse_flags(commandArgs(trailingOnly = TRUE), c("race", "folder"))
 race <- opts$race %||% "gov"

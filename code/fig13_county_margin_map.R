@@ -1,9 +1,11 @@
 # Figure 13: a county map of a race's final margin, each county shaded by its D–R margin on a
 # red–blue diverging scale centered on an even race, so the color says which party's candidate won
-# the county and its depth says by how much. Final is the last snapshot on file, not certified
-# results. Counties the state files don't cover are grey. Skipped for races without a D–R margin
+# the county and its depth says by how much. Final is the last snapshot on file. Counties the
+# state files don't cover are grey. Skipped for races without a D–R margin
 # (primaries), for feeds with statewide totals only, and for U.S. House districts. Each map is
-# projected around its own state (state_counties() below), so north is up.
+# projected around its own state (state_counties() below), so north is up. Each county is labeled
+# with its margin ("D +4.5") when the state has at most label_max counties; past that the labels
+# would bury the map (Georgia has 159 counties).
 # Writes outputs/fig13_county_margin_map/fig13_{race_id}_county_margin_map.png for each race
 # (arguments: see R/races.R):
 #   Rscript code/fig13_county_margin_map.R --race gov --state GA
@@ -13,6 +15,10 @@ source("setup.R")
 # Margins beyond this many points either way take the darkest shade, so close counties still
 # show a visible tint instead of washing out next to R +80 rural counties
 margin_limit <- 50
+# Most counties a map labels with their margins
+label_max <- 40
+# Labels on counties shaded deeper than this many points are white, the rest dark
+label_dark_fill <- 40
 
 # The feeds' county code is the county's alphabetical position in its state (add_county_names()
 # in R/snapshot_tallies.R), so it maps onto usmap's county list and its FIPS codes
@@ -69,8 +75,23 @@ plot_county_margin_map <- function(x, fig_dir = figure_dir("fig13")) {
   breaks <- c(-margin_limit, -margin_limit / 2, 0, margin_limit / 2, margin_limit)
   shapes <- state_counties(state) |>
     left_join(select(margins, fips, margin), by = "fips")
+  # each label at a point inside its county (a centroid can fall outside an irregular one)
+  labels <- if (nrow(shapes) <= label_max) {
+    shapes |>
+      filter(!is.na(margin)) |>
+      # always one decimal ("R +34.0", not "R +34")
+      mutate(label = if_else(round(margin, 1) == 0, "Even",
+                             sprintf("%s +%.1f", if_else(margin > 0, "D", "R"), abs(margin))),
+             on_dark = abs(margin) > label_dark_fill) |>
+      sf::st_set_agr("constant") |>
+      sf::st_point_on_surface()
+  }
+  if (is.null(labels)) message(x$race_id, ": ", nrow(shapes), " counties, so no margin labels")
   p <- ggplot(shapes) +
     geom_sf(aes(fill = margin), color = "white", linewidth = 0.15) +
+    { if (!is.null(labels)) geom_sf_text(data = labels, aes(label = label, color = on_dark),
+                                          size = 2.6, family = "StyreneB-Regular", show.legend = FALSE) } +
+    scale_color_manual(values = c(`TRUE` = "white", `FALSE` = "#222222"), guide = "none") +
     coord_sf(datum = NA) +
     theme_medsl_map() +
     scale_fill_medsl_diverging(
@@ -86,8 +107,8 @@ plot_county_margin_map <- function(x, fig_dir = figure_dir("fig13")) {
     labs(
       title = "Final Margin by County",
       subtitle = ctx$scope,
-      caption = ctx$caption,
-      tag = join_notes(missing_note, "Final is the last snapshot on file, not certified results.")
+      caption = medsl_caption(source = "state and county election websites"),  # no AP line: maps final results
+      tag = missing_note
     ) +
     note_theme +
     theme(legend.position = "right", legend.key.height = unit(2.4, "lines"))

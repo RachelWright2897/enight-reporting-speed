@@ -38,7 +38,7 @@ reporting-speed paper's figures; `ec` numbers are the early-count article's. The
 | fig01a, fig01b | `fig01_reporting_speed.R` | Votes (a) and share (b) reported by hour since poll close, per state | AP |
 | fig02 | `fig02_county_reporting_speed.R` | One county's votes reported over the night, by vote method | county files |
 | fig03a–c | `fig03_compare_states.R` | Cross-state comparison: speed, big moves and lead changes (a); share reported by benchmark, one figure per office (b); share vs. shift (c) | state files |
-| fig04 | `fig04_running_margin.R` | Race-wide running margin against the final result | state files |
+| fig04 | `fig04_running_margin.R` | Race-wide running margin against the final result, statewide races by default; `--race house` for every U.S. House district, `house_1` for one | state files |
 | fig05 | `fig05_method_counted.R` | Share of each vote method's ballots counted over the night | state files |
 | fig06 | `fig06_method_running_margin.R` | Running margin within each vote method | state files |
 | fig07a | `fig07a_method_margin_by_county.R` | Final margin by method, race-wide and in the 20 largest counties | state files |
@@ -55,6 +55,7 @@ reporting-speed paper's figures; `ec` numbers are the early-count article's. The
 | fig16a, fig16b | `fig16_call_time_map.R` | Map of when AP called each U.S. Senate (a) and governor (b) race: at poll close, within 1 hour, 1 to 4, 4 to 12 or after 12 hours | AP |
 | fig17a, fig17b | `fig17_reporting_time_map.R` | Map of when each U.S. Senate (a) and governor (b) race reached 90% of its final vote in AP's count: within 1 hour, 1 to 4, 4 to 12, 12 hours to 2 days or after 2 days | AP |
 | fig18 | `fig18_method_mix_2024_vs_2026.R` | Share of Georgia's and North Carolina's votes by voting method, 2024 (president) against 2026 (U.S. Senate) | State files |
+| fig19 | `fig19_az_id_verify_map.R` | Map of the share of each Arizona county's Election Day mail ballot drop-offs verified with ID instead of signature | Votebeat (`data/az_id_verify/`) |
 | ec01 | `ec01_margin_direction.R` | Early against final margin, 1 and 4 hours after close | `data/margin_direction/` |
 | ec02 | `ec02_late_moves.R` | How many races moved toward each party, and by how much | `data/margin_direction/` |
 | ec03 | `ec03_early_swing.R` | First hours' running margin for a few races | state files, else AP |

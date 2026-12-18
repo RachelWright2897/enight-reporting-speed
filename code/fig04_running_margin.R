@@ -41,7 +41,8 @@ plot_running_margin <- function(x, fig_dir = figure_dir("fig04")) {
       title = "Running Race Margin",
       subtitle = ctx$scope,
       x = "Time (ET)", y = paste(x$margin_label, "margin (pp)"),
-      caption = ctx$caption, tag = join_notes(ctx$late_note)
+      # source lines only: the AP votes-reported line is left off
+      caption = medsl_caption(source = "state and county election websites"), tag = join_notes(ctx$late_note)
     ) +
     theme_medsl() +
     note_theme +

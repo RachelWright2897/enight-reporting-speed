@@ -14,7 +14,7 @@ plot_method_running_margin <- function(x, fig_dir = figure_dir("fig06")) {
   ctx <- race_context(x)
 
   # When the feed stopped short, each method's share (used for the 5% start) is measured
-  # against that method's votes at the snapshot the caption's AP percent describes (the feed's
+  # against that method's votes at the snapshot AP's percent reported describes (the feed's
   # last, `cutoff`). AP has no vote methods, so there is no per-method expected vote.
   method_run <- x$method_running
 
@@ -68,7 +68,8 @@ plot_method_running_margin <- function(x, fig_dir = figure_dir("fig06")) {
       title = "Share of Each Vote Method Counted",
       subtitle = subtitle,
       x = x_title, y = paste(x$margin_label, "margin (pp)"),
-      caption = ctx$caption,
+      # source lines only: the AP votes-reported line is left off
+      caption = medsl_caption(source = "state and county election websites"),
       tag = join_notes("Lines start once 5% of a method is counted.", ctx$late_note)
     ) +
     theme_medsl() +

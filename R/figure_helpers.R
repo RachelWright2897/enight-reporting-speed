@@ -110,6 +110,7 @@ FIGURES <- c(
   fig17  = "reporting_time_map",
   fig18  = "method_mix_2024_vs_2026",
   fig19  = "az_id_verify_map",
+  fig20  = "az_house_precinct_map",
   ec01   = "margin_direction",
   ec02   = "late_moves",
   ec03   = "early_swing",

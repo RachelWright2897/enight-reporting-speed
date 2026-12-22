@@ -43,14 +43,14 @@ plot_id_verify_map <- function(fig_dir = figure_dir("fig19")) {
     scale_color_manual(values = c(`TRUE` = "white", `FALSE` = "#222222"), guide = "none") +
     coord_sf(datum = NA) +
     theme_medsl_map() +
-    scale_fill_medsl_blue_c(
+    scale_fill_medsl_green_c(
       name = "Share verified with ID",
       limits = c(0, 0.7), breaks = seq(0, 0.7, 0.1), labels = percent,
       oob = scales::squish, na.value = "#C4C4C4"
     ) +
     labs(
-      title = "Election Day Mail Ballot Drop-Offs Verified with ID",
-      subtitle = "Share of mail ballots dropped off on Nov. 3, 2026, by Arizona county",
+      title = "Election Day Early Ballot Drop-Offs Verified with ID",
+      subtitle = "Share of mail ballots dropped off on Election Day, by county",
       caption = medsl_caption(source = "Votebeat analysis of Arizona Secretary of State and county data"),
       tag = paste0("Statewide: ", comma(state$id_verified), " of ", comma(state$total_dropoffs),
                    " (", percent(state$id_verified / state$total_dropoffs, accuracy = 1), ").")

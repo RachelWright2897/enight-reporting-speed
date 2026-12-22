@@ -1,17 +1,29 @@
 # Figure 22: Arizona's active federal-only voters (registered to vote only in federal races) in June
 # 2020 and August 2026: each county's share of active voters in both years (a), and a county map of
-# the change in that share, in percentage points (b).
+# the change in that share, in percentage points (b). The Secretary of State's own counts, active and
+# inactive voters together, at the 2022 and 2026 general elections (c).
 # The two years don't count quite the same thing: the 2020 labels cover voters without an ID or proof
 # of citizenship, while Arizona's 2026 counts also take in voters without proof of address.
 # Data: data/az_fedonly/az_fedonly_county_2020_2026.csv (git ignores data/), county counts of active
 # voters from two statewide voter registration files:
 #   2020 (records through June 26, 2020): federal-only where Status Reason starts with "Federal"
 #   2026 (records through Aug. 7, 2026): federal-only where FedIDOnly or FedNoID is "Yes"
-# Writes outputs/fig22_az_fedonly_change/fig22a_az_fedonly_by_county.png and fig22b_az_fedonly_change_map.png:
+#   data/az_fedonly/az_federal_only_registrants_2020_2026.csv, for (c): the Secretary of State's
+#     Federal Only Registrants reports, copied from AZ/data/ in the 2026-epc repository
+# (c) shows counts, on a log scale, since the state's registration totals leave out inactive voters.
+# Writes outputs/fig22_az_fedonly_change/fig22a_az_fedonly_by_county.png, fig22b_az_fedonly_change_map.png
+# and fig22c_az_fedonly_sos_counts.png:
 #   Rscript code/fig22_az_fedonly_change.R
 source("setup.R")
 
 fedonly_file <- "data/az_fedonly/az_fedonly_county_2020_2026.csv"
+sos_file <- "data/az_fedonly/az_federal_only_registrants_2020_2026.csv"
+# The two reports (c) compares, start then end: year and election_type in the file, and the report's date
+sos_reports <- tibble::tribble(
+  ~year, ~election_type, ~date,
+  2022,  "general",      "October 2022",
+  2026,  "general",      "November 2026"
+)
 # Non-partisan brand colors: 2020 and decreases, 2026 and increases
 color_2020 <- medsl_colors[["gold"]]
 color_2026 <- medsl_colors[["purple"]]
@@ -112,8 +124,65 @@ plot_fedonly_change_map <- function(counties, fig_dir = figure_dir("fig22")) {
   invisible(out_file)
 }
 
+# One row per county, checked against the statewide total printed in each report
+read_sos_fedonly <- function(compare = sos_reports) {
+  reports <- readr::read_csv(sos_file, show_col_types = FALSE) |>
+    inner_join(mutate(compare, point = c("start", "end")), by = c("year", "election_type")) |>
+    mutate(statewide = str_to_lower(county) == "statewide total")
+  counties <- filter(reports, !statewide)
+  printed <- filter(reports, statewide)
+  stopifnot(nrow(counties) == 30, nrow(printed) == 2,
+            all(tapply(counties$total, counties$point, sum)[printed$point] == printed$total))
+  counties |>
+    select(county, point, total) |>
+    tidyr::pivot_wider(names_from = point, values_from = total) |>
+    mutate(change = end / start - 1)
+}
+
+plot_sos_fedonly <- function(compare = sos_reports, fig_dir = figure_dir("fig22")) {
+  out_file <- fresh_figure(fig_dir, figure_name("fig22", "az_fedonly_sos_counts.png", panel = "c"))
+  dates <- compare$date
+  rows <- read_sos_fedonly(compare) |>
+    arrange(change) |>
+    mutate(row = row_number(), counts = paste0(comma(start), " to ", comma(end)),
+           change_label = percent(change, 1, style_positive = "plus", style_negative = "minus", big.mark = ","))
+  points <- bind_rows(transmute(rows, row, date = dates[1], n = start),
+                      transmute(rows, row, date = dates[2], n = end)) |>
+    mutate(date = factor(date, dates))
+  columns <- c(counts = 1.2e6, change = 6e6)  # right edges of the two columns of text
+  column_text <- function(x, y, label, color = "#222222") {
+    annotate("text", x = x, y = y, label = label, hjust = 1, size = 2.9, family = "StyreneB-Regular", color = color)
+  }
+
+  p <- ggplot(rows) +
+    geom_segment(aes(x = start, xend = end, y = row, yend = row), color = "#C4C4C4", linewidth = 1.1) +
+    geom_point(data = points, aes(n, row, color = date), size = 3) +
+    column_text(columns[["counts"]], rows$row, rows$counts) +
+    column_text(columns[["change"]], rows$row, rows$change_label) +
+    column_text(columns, nrow(rows) + 0.9, c("Registrants", "Change"), "#666666") +
+    scale_color_manual(name = NULL, values = setNames(c(color_2020, color_2026), dates)) +
+    scale_x_log10(limits = c(2, columns[["change"]]), breaks = 10^(1:4), labels = comma,
+                  expand = expansion(mult = c(0.02, 0.01))) +
+    scale_y_continuous(breaks = rows$row, labels = rows$county, expand = expansion(add = c(0.6, 0.4))) +
+    theme_medsl() +
+    labs(
+      title = paste0("Federal-Only Registrants in Arizona by County, ", compare$year[1], " and ", compare$year[2]),
+      subtitle = paste0("Active and inactive voters; statewide, ", comma(sum(rows$start)), " in ", dates[1], " and ",
+                        comma(sum(rows$end)), " in ", dates[2]),
+      x = "Federal-only registrants (log scale)", y = NULL,
+      caption = medsl_caption(source = "Arizona Secretary of State"), tag = definition_note
+    ) +
+    note_theme +
+    theme(legend.position = "top", panel.grid.major.y = element_blank(), panel.grid.minor = element_blank())
+
+  ggsave_medsl(out_file, p, width = 8.5, height = 6.5)
+  message("Wrote ", out_file)
+  invisible(out_file)
+}
+
 if (sys.nframe() == 0) {
   counties <- read_fedonly()
   plot_fedonly_by_county(counties)
   plot_fedonly_change_map(counties)
+  plot_sos_fedonly()
 }

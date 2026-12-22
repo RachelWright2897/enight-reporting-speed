@@ -44,7 +44,25 @@ read_snapshot_file <- function(f) {
                       colClasses = list(character = c("geo", "candidate", "party", "method", "contest")))
   }
   as_tibble(d) |>
-    mutate(across(c(geo, candidate, party, method, contest), as.character), district = as.integer(district))
+    mutate(across(c(geo, candidate, party, method, contest), as.character), district = as.integer(district)) |>
+    combine_az_early()
+}
+
+#' Arizona's early ballots as one method, "adv" (every early ballot, mailed or cast in person)
+#'
+#' The clean files split them into "mail" (the state's Early Voting and Late Early columns) and
+#' "early" (its "Early A.R.S. 16-579" column), but neither is what its code says. The 16-579 column
+#' is mail ballots handed in with ID at a voting location, which only Maricopa reports separately,
+#' not early in-person voting; and the state doesn't separate in-person early ballots from mail.
+#' Other states' rows are returned unchanged.
+combine_az_early <- function(d) {
+  early <- toupper(d$state) %in% "AZ" & d$method %in% c("early", "mail")
+  if (!any(early)) return(d)
+  combined <- d[early, ] |>
+    mutate(method = "adv") |>
+    # a vote count missing from one column still counts the other; missing from both stays missing
+    summarise(votes = if (all(is.na(votes))) votes[1] else sum(votes, na.rm = TRUE), .by = -votes)
+  bind_rows(d[!early, ], combined)
 }
 
 snapshot_cache <- new.env()

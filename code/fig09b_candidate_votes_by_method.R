@@ -63,7 +63,8 @@ plot_candidate_votes_by_method <- function(clean_dir, contest, election_date,
     ) +
     theme_medsl() +
     note_theme +
-    theme(panel.grid.major.y = element_blank(), legend.position = "top")
+    theme(panel.grid.major.y = element_blank(), legend.position = "top",
+          plot.margin = margin(5.5, 26, 5.5, 5.5))  # the last axis label can sit at the panel's edge
 
   ggsave_medsl(out_file, p, width = 8, height = 5)
   message("Wrote ", out_file)

@@ -23,7 +23,8 @@ plot_method_margin_by_county <- function(x, fig_dir = figure_dir("fig07a")) {
     return(invisible(NULL))
   }
   ctx <- race_context(x)
-  margin_axis <- scale_x_continuous(breaks = margin_breaks, labels = \(v) ctx$label_margin(round(v, 1)))
+  # few breaks: long method names leave the panel narrow, and "R +20" labels are wide
+  margin_axis <- scale_x_continuous(breaks = scales::breaks_pretty(n = 5), labels = \(v) ctx$label_margin(round(v, 1)))
   x_title <- paste(x$margin_label, "margin (pp)")
 
   # Race-wide: one row per method, sized by that method's votes

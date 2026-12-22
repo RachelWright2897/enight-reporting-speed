@@ -23,8 +23,8 @@ method_colors <- c(
   abs = "#59CBF5", adv = "#4E4A81", all = "#0B2E4F"
 )
 method_labels <- c(
-  early = "Early in-person", mail = "Mail", eday = "Election day", prov = "Provisional",
-  abs = "Absentee", adv = "Advance", all = "Not split by method"
+  adv = "Early (mail and in-person)", early = "Early in-person", mail = "Mail", eday = "Election day",
+  prov = "Provisional", abs = "Absentee", all = "Not split by method"
 )
 
 # "Nov 4 at 1:24 AM ET", as in vote_share.R. Day and hour have no leading zero; %-d and %-I
@@ -111,6 +111,8 @@ FIGURES <- c(
   fig18  = "method_mix_2024_vs_2026",
   fig19  = "az_id_verify_map",
   fig20  = "az_house_precinct_map",
+  fig21  = "az_votes_by_method",
+  fig22  = "az_fedonly_change",
   ec01   = "margin_direction",
   ec02   = "late_moves",
   ec03   = "early_swing",

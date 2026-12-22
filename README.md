@@ -21,6 +21,7 @@ data/           cleaned input files those scripts write (git ignores it):
   az_final/       final 2026 results (Nov 23) for all seven statewide races
   az_house/       final 2026 precinct results, copied from 2026-precincts' `az` branch (figure 20)
   az_precincts/   2026 precinct boundaries from Maricopa and Pinal counties (figure 20)
+  az_fedonly/     county counts of federal-only voters, June 2020 and August 2026 (figure 22)
 outputs/        everything code/ writes (git ignores it):
   {id}_{name}/    one folder per figure script, every file in it starting with the figure id
   data/           tables one script writes for others to read
@@ -59,6 +60,8 @@ reporting-speed paper's figures; `ec` numbers are the early-count article's. The
 | fig18 | `fig18_method_mix_2024_vs_2026.R` | Share of Georgia's and North Carolina's votes by voting method, 2024 (president) against 2026 (U.S. Senate) | State files |
 | fig19 | `fig19_az_id_verify_map.R` | Map of the share of each Arizona county's Election Day mail ballot drop-offs verified with ID instead of signature | Votebeat (`data/az_id_verify/`) |
 | fig20a, fig20b | `fig20_az_house_precinct_map.R` | Precinct maps of the final margin in Arizona's U.S. House Districts 1 (a) and 5 (b) | 2026-precincts (`data/az_house/`), county precinct boundaries (`data/az_precincts/`) |
+| fig21 | `fig21_az_votes_by_method.R` | Share of Arizona's 2026 general election votes cast early, on election day and provisionally, in the statewide race with the most votes (governor), alone and beside the same race in 2022 | `data/az_final/`, `data/az_2022/` |
+| fig22a, fig22b | `fig22_az_fedonly_change.R` | Arizona's active federal-only voters, June 2020 against August 2026: share of each county's active voters (a) and a map of the change (b) | Arizona voter registration files, counted by county (`data/az_fedonly/`) |
 | ec01 | `ec01_margin_direction.R` | Early against final margin, 1 and 4 hours after close | `data/margin_direction/` |
 | ec02 | `ec02_late_moves.R` | How many races moved toward each party, and by how much | `data/margin_direction/` |
 | ec03 | `ec03_early_swing.R` | First hours' running margin for a few races | state files, else AP |
@@ -94,6 +97,7 @@ Rscript code/fig13_county_margin_map.R --race gov --state GA               # cou
 Rscript code/fig14_az_gov_county_2022_vs_2026.R                           # AZ governor margin by county, 2022 vs 2026
 Rscript code/fig14_az_gov_county_2022_vs_2026.R --race sos --folder "<dir>/26_general"   # the same for Secretary of State
 Rscript code/fig14_az_gov_county_2022_vs_2026.R --race ag --folder "<dir>/26_general"    # the same for attorney general
+Rscript code/fig21_az_votes_by_method.R                                    # AZ votes by method, 2026 general, and 2022 vs 2026
 Rscript code/fig03_compare_states.R                                        # cross-state comparison
 Rscript code/fig06_method_running_margin.R --race gov --state VA           # Virginia's governor race
 Rscript code/fig04_running_margin.R --race house_17 --state NY             # New York's 17th
@@ -292,6 +296,12 @@ script, for example:
 ```
 Rscript code/fig13_county_margin_map.R --state AZ --race sos --folder data/az_final
 ```
+
+Every figure shows Arizona's early ballots as one method, "Early (mail and in-person)"
+(`combine_az_early()` in `R/snapshot_tallies.R`). The clean files split them into `mail` and
+`early`, but `early` is the state's "Early A.R.S. 16-579" column: mail ballots handed in with ID at
+a voting location, which only Maricopa County reports separately, not early in-person voting. The
+state doesn't separate in-person early ballots from mail.
 
 Contest codes in `data/az_final` are `gov`, `sos`, `ag`, `treas`, `supt`, `mine` and
 `corpcom`. Each folder holds one snapshot, so it works for figure 13 but not for the

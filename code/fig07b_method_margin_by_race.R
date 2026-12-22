@@ -57,7 +57,8 @@ plot_method_margin_by_race <- function(races, fig_dir = figure_dir("fig07b")) {
     note_theme +
     theme(legend.position = "right", legend.box.spacing = unit(2.5, "lines"))
 
-  ggsave_medsl(out_file, p, width = 8, height = 1.8 + 0.8 * length(races))
+  # never shorter than the legends need
+  ggsave_medsl(out_file, p, width = 11, height = max(4.2, 1.7 + 0.5 * length(races)))
   message("Wrote ", out_file)
   invisible(out_file)
 }
